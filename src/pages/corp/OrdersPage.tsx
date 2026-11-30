@@ -7,7 +7,6 @@ import { ErrorBox, Loading, Note, StatusPill } from '../../components/ui';
 import { PageHead } from '../../layouts/CorpLayout';
 import { FLOW_STEPS, flowLabel, STATUS_LABEL, won } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
-import { CompanySearchModal } from './CompanySearchModal';
 import { workTodo } from './order-work';
 import './orders.css';
 
@@ -25,7 +24,6 @@ export function OrdersPage() {
   const tab: Tab = tabParam === 'sent' || tabParam === 'working' ? tabParam : 'received';
   const filter = (params.get('filter') as Filter) || 'all';
   const { data, error, loading, reload } = useAsync(() => getOrders(), []);
-  const [searching, setSearching] = useState(false);
   const listId = useId();
   const [company, setCompany] = useState(() => params.get('company') ?? '');
 
@@ -83,12 +81,6 @@ export function OrdersPage() {
       <PageHead
         title="발주"
         sub="받은 발주는 수락하거나 반려하고, 낸 발주는 진행 상황을 확인합니다."
-        right={
-          <button type="button" className="btn btn--primary" onClick={() => setSearching(true)}>
-            <Icon name="search" size={18} />
-            발주 기업 탐색
-          </button>
-        }
       />
 
       <div className="row-between">
@@ -279,12 +271,6 @@ export function OrdersPage() {
       <Note>
         수락된 발주만 생산자금 신청의 근거가 됩니다. 수락 전 발주는 내는 기업이 취소할 수 있습니다.
       </Note>
-      {searching && (
-        <CompanySearchModal
-          onClose={() => setSearching(false)}
-          onOrder={(c) => navigate('/corp/orders/new', { state: { receiverId: c.id } })}
-        />
-      )}
     </>
   );
 }

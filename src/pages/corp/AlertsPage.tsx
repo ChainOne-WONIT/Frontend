@@ -13,15 +13,26 @@ const STAGES: [AlertStage, string, string][] = [
 ];
 const TONE: Record<AlertStage, PillTone> = { 정상: 'ok', 관심: 'warn', 주의: 'warn', 경보: 'bad' };
 
-export function AlertsPage() {
+export type AlertsView = 'current' | 'resolved';
+
+const VIEW_HEAD: Record<AlertsView, { title: string; sub: string }> = {
+  current: {
+    title: '현재 경보',
+    sub: '직접 거래하는 상대에게 생긴 경보만 보입니다. 그 너머의 기업, 등급, 대출 금액은 보이지 않습니다.',
+  },
+  resolved: {
+    title: '해제된 경보',
+    sub: '직접 거래하는 상대의 경보 가운데 최근에 정상으로 돌아온 것을 보여 줍니다.',
+  },
+};
+
+/** 거래처 경보: 상단 메뉴의 하위 메뉴마다 한 화면 (현재 경보 · 해제된 경보). 두 화면 모두 위에 단계 기준을 둡니다. */
+export function AlertsPage({ view }: { view: AlertsView }) {
   const { data, error, loading, reload } = useAsync(getAlerts, []);
 
   return (
     <>
-      <PageHead
-        title="거래처 경보"
-        sub="직접 거래하는 상대에게 생긴 경보만 보입니다. 그 너머의 기업, 등급, 대출 금액은 보이지 않습니다."
-      />
+      <PageHead title={VIEW_HEAD[view].title} sub={VIEW_HEAD[view].sub} />
       <div className="grid-4">
         {STAGES.map(([s, d, k]) => (
           <div key={s} className={`stage stage--${k}`}>
@@ -37,45 +48,53 @@ export function AlertsPage() {
         <ErrorBox error={error ?? new Error('데이터가 없습니다.')} onRetry={reload} />
       ) : (
         <>
-          <Card
-            title="현재 경보"
-            right={<Pill tone={data.current.length ? 'bad' : 'ok'}>{data.current.length}곳</Pill>}
-          >
-            {data.current.length === 0 ? (
-              <p className="empty">직접 거래처에 생긴 경보가 없습니다.</p>
-            ) : (
-              <ul className="list">
-                {data.current.map((a) => (
-                  <li key={a.companyName} className="list__item">
-                    <div className="list__main">
-                      <div className="list__title">
-                        {a.companyName} <Pill tone={TONE[a.stage]}>{a.stage}</Pill>
+          {view === 'current' && (
+            <Card
+              title="현재 경보"
+              right={<Pill tone={data.current.length ? 'bad' : 'ok'}>{data.current.length}곳</Pill>}
+            >
+              {data.current.length === 0 ? (
+                <p className="empty">직접 거래처에 생긴 경보가 없습니다.</p>
+              ) : (
+                <ul className="list">
+                  {data.current.map((a) => (
+                    <li key={a.companyName} className="list__item">
+                      <div className="list__main">
+                        <div className="list__title">
+                          {a.companyName} <Pill tone={TONE[a.stage]}>{a.stage}</Pill>
+                        </div>
+                        <p style={{ margin: '6px 0 2px', fontSize: 14 }}>
+                          근거: {a.reasons.join(' · ')}
+                        </p>
+                        <div className="list__sub">나에게 미치는 영향: {a.impact}</div>
                       </div>
-                      <p style={{ margin: '6px 0 2px', fontSize: 14 }}>
-                        근거: {a.reasons.join(' · ')}
-                      </p>
-                      <div className="list__sub">나에게 미치는 영향: {a.impact}</div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-          <Card title="최근 해제된 경보">
-            <ul className="list">
-              {data.resolved.map((a) => (
-                <li key={a.companyName} className="list__item">
-                  <div className="list__main">
-                    <div className="list__title">{a.companyName}</div>
-                    <div className="list__sub">
-                      {a.resolvedAt} 해제 · {a.reasons.join(' · ')}
-                    </div>
-                  </div>
-                  <Pill tone="ok">관심 → 정상</Pill>
-                </li>
-              ))}
-            </ul>
-          </Card>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
+          {view === 'resolved' && (
+            <Card title="해제된 경보" right={<Pill tone="ok">{data.resolved.length}곳</Pill>}>
+              {data.resolved.length === 0 ? (
+                <p className="empty">최근에 해제된 경보가 없습니다.</p>
+              ) : (
+                <ul className="list">
+                  {data.resolved.map((a) => (
+                    <li key={a.companyName} className="list__item">
+                      <div className="list__main">
+                        <div className="list__title">{a.companyName}</div>
+                        <div className="list__sub">
+                          {a.resolvedAt} 해제 · {a.reasons.join(' · ')}
+                        </div>
+                      </div>
+                      <Pill tone="ok">관심 → 정상</Pill>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
         </>
       )}
       <Note>

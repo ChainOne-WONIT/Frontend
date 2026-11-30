@@ -277,6 +277,32 @@ a {
   font-size: 13px;
   color: var(--red);
 }
+/* 누르면 검색 창이 열리는 선택 칸 (예: 발주 등록의 받는 기업) */
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--navy);
+  text-align: left;
+  cursor: pointer;
+}
+.picker:hover {
+  border-color: var(--blue);
+}
+.picker--empty {
+  color: var(--muted);
+}
+.picker > svg {
+  flex: none;
+  color: var(--sub);
+}
+.picker__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
 .checkbox {
   display: inline-flex;

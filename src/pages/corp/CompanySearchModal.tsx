@@ -23,9 +23,12 @@ function yearsSince(date: string) {
 export function CompanySearchModal({
   onClose,
   onOrder,
+  actionLabel,
 }: {
   onClose: () => void;
   onOrder: (c: CompanyPublicInfo) => void;
+  /** 기업 정보 아래 버튼 글자 (기본: '○○에 발주 등록하기') */
+  actionLabel?: (c: CompanyPublicInfo) => string;
 }) {
   const titleId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -70,7 +73,7 @@ export function CompanySearchModal({
         </div>
 
         {pickedId ? (
-          <CompanyDetail id={pickedId} onOrder={onOrder} />
+          <CompanyDetail id={pickedId} onOrder={onOrder} actionLabel={actionLabel} />
         ) : (
           <>
             <form
@@ -138,7 +141,15 @@ export function CompanySearchModal({
   );
 }
 
-function CompanyDetail({ id, onOrder }: { id: string; onOrder: (c: CompanyPublicInfo) => void }) {
+function CompanyDetail({
+  id,
+  onOrder,
+  actionLabel,
+}: {
+  id: string;
+  onOrder: (c: CompanyPublicInfo) => void;
+  actionLabel?: (c: CompanyPublicInfo) => string;
+}) {
   const { data: c, error, loading, reload } = useAsync(() => getCompanyDetail(id), [id]);
   if (loading && !c) return <Loading />;
   if (error || !c)
@@ -186,8 +197,8 @@ function CompanyDetail({ id, onOrder }: { id: string; onOrder: (c: CompanyPublic
       />
 
       <button type="button" className="btn btn--primary btn--block" onClick={() => onOrder(c)}>
-        <Icon name="plus" size={18} />
-        {c.name}에 발주 등록하기
+        <Icon name={actionLabel ? 'check' : 'plus'} size={18} />
+        {actionLabel ? actionLabel(c) : `${c.name}에 발주 등록하기`}
       </button>
     </div>
   );

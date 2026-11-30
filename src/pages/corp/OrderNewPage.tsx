@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { createOrder, getCounterparties } from '../../api/corp';
+import { Icon } from '../../components/Icon';
 import { Card, KeyValue, Note } from '../../components/ui';
 import { PageHead } from '../../layouts/CorpLayout';
 import { addDaysLabel, won } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
+import { CompanySearchModal } from './CompanySearchModal';
 
 const today = new Date().toISOString().slice(0, 10);
 
@@ -25,6 +27,8 @@ export function OrderNewPage() {
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const receiver = cps.data?.find((c) => c.id === f.receiverId);
 
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF((p) => ({ ...p, [k]: e.target.value }));
@@ -81,16 +85,21 @@ export function OrderNewPage() {
           <form className="form-grid" onSubmit={submit} noValidate>
             <label className="field">
               <span className="field__label">받는 기업 (가입된 기업 중에서 선택) *</span>
-              <select className="input" value={f.receiverId} onChange={set('receiverId')}>
-                <option value="">
-                  {cps.loading ? '불러오는 중…' : '받는 기업을 선택해 주세요'}
-                </option>
-                {cps.data?.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} · {c.bizNo}
-                  </option>
-                ))}
-              </select>
+              {/* 누르면 기업 검색 창이 열리고, 기업 정보에서 [받는 기업으로 선택]을 누르면 채워집니다. */}
+              <button
+                type="button"
+                className={`input picker${receiver ? '' : ' picker--empty'}`}
+                onClick={() => setSearching(true)}
+              >
+                <Icon name="search" size={16} />
+                <span className="picker__text">
+                  {receiver
+                    ? `${receiver.name} · ${receiver.bizNo}`
+                    : f.receiverId && cps.loading
+                      ? '불러오는 중…'
+                      : '받는 기업을 선택해 주세요'}
+                </span>
+              </button>
               {picked && f.receiverId === picked && (
                 <span className="field__help">
                   기업 검색에서 고른 기업입니다. 다른 기업으로 바꿀 수도 있습니다.
@@ -194,6 +203,16 @@ export function OrderNewPage() {
           </div>
         </Card>
       </div>
+      {searching && (
+        <CompanySearchModal
+          onClose={() => setSearching(false)}
+          actionLabel={(c) => `${c.name}을(를) 받는 기업으로 선택`}
+          onOrder={(c) => {
+            setF((p) => ({ ...p, receiverId: c.id }));
+            setSearching(false);
+          }}
+        />
+      )}
     </>
   );
 }

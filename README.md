@@ -49,8 +49,11 @@ npm run dev            # http://localhost:5173
 | `/corp/orders`                    | 발주 목록 (받은 발주 / 낸 발주)                              |
 | `/corp/orders/:id`                | 발주 상세 (진행 단계별 버튼: 수락·납품 등록·수령 확인 등)    |
 | `/corp/orders/new`                | 발주 등록                                                    |
-| `/corp/fund`                      | 생산자금                                                     |
-| `/corp/alerts`                    | 거래처 경보                                                  |
+| `/corp/fund`                      | 생산자금 신청                                                |
+| `/corp/fund/loans`                | 대출 현황                                                    |
+| `/corp/fund/limits`               | 거래 상대별 한도 · 신용위험 평가                             |
+| `/corp/alerts`                    | 현재 경보                                                    |
+| `/corp/alerts/resolved`           | 해제된 경보                                                  |
 | `/corp/me`                        | 내 정보                                                      |
 | `/bank/review`                    | 심사 대시보드                                                |
 | `/bank/review/applications`       | 한도 신청 심사 (상세는 조회 사유를 고른 뒤 열림)             |

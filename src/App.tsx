@@ -65,8 +65,11 @@ export default function App() {
         <Route path="orders" element={<OrdersPage />} />
         <Route path="orders/new" element={<OrderNewPage />} />
         <Route path="orders/:id" element={<OrderDetailPage />} />
-        <Route path="fund" element={<FundPage />} />
-        <Route path="alerts" element={<AlertsPage />} />
+        <Route path="fund" element={<FundPage view="apply" />} />
+        <Route path="fund/loans" element={<FundPage view="loans" />} />
+        <Route path="fund/limits" element={<FundPage view="limits" />} />
+        <Route path="alerts" element={<AlertsPage view="current" />} />
+        <Route path="alerts/resolved" element={<AlertsPage view="resolved" />} />
         <Route path="me" element={<MyInfoPage />} />
       </Route>
       <Route

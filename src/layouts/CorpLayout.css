@@ -1,103 +1,211 @@
-/* 기업 화면 틀: 사이드바 없이, 위쪽 얇은 바(홈 제외) + 화면 아래 떠 있는 메뉴(독) */
+/* 기업 화면 틀: 위쪽 파란 메뉴 바(gnb) + 하늘색 바탕의 본문 */
 .corp {
+  --corp-blue: linear-gradient(90deg, #24508c 0%, #2d5c9e 55%, #3a6db0 100%);
   display: flex;
   flex-direction: column;
-  position: relative;
   min-height: 100vh;
-  background: #f3f9fd;
-}
-.corp > .topbar,
-.corp > .corp__body {
-  position: relative;
-  z-index: 1;
-}
-.corp > .topbar {
-  position: sticky;
-  z-index: 5;
+  background: var(--tint);
 }
 .corp .spacer {
   flex: 1;
 }
 
-/* 상단 바 (홈 외 화면) */
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 5;
+/* 상단 메뉴 바: 파란 바(gnb__bar) + 그 아래 흰 하위 메뉴 줄(gnb__subbar) */
+.gnb {
+  /* 화면을 내리면 같이 올라갑니다 (고정하지 않음). 겹쳐 뜨는 하위 메뉴 줄의 기준 위치로만 씁니다. */
+  position: relative;
+  z-index: 10;
+  color: #ffffff;
+  /* 아래 히어로·본문과 구분되도록 밑에 그림자 */
+  box-shadow:
+    0 2px 0 rgba(2, 18, 44, 0.12),
+    0 10px 24px rgba(2, 18, 44, 0.28);
+}
+.gnb__bar {
+  background: var(--corp-blue);
+}
+.gnb__inner {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 18px;
+  max-width: 1240px;
   height: 68px;
+  margin: 0 auto;
   padding: 0 40px;
-  border-bottom: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.97);
+  box-sizing: content-box;
 }
-.topbar__brand {
+.gnb__brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-right: 18px;
   font-size: 18px;
   font-weight: 700;
-  color: var(--navy);
+  color: #ffffff;
   text-decoration: none;
 }
-.topbar__logo {
+.gnb__logo {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--white);
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #ffffff;
 }
-.topbar__title {
-  font-size: 16px;
+.gnb__menu {
+  display: flex;
+  align-self: stretch;
+  gap: 6px;
 }
-.topbar__sep {
-  width: 1px;
-  height: 22px;
-  background: var(--line-strong);
-}
-.topbar__bell {
+.gnb__link {
   position: relative;
   display: flex;
   align-items: center;
-  color: var(--sub);
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #c9dbf1;
+  text-decoration: none;
+  transition: color 0.15s;
 }
-.topbar__count {
+.gnb__link:hover {
+  color: #ffffff;
+}
+.gnb__link.active {
+  color: #ffffff;
+  font-weight: 700;
+}
+.gnb__link.active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
+  background: #ffffff;
+  transform: translateX(-50%);
+}
+
+.gnb__link.is-peek {
+  color: #ffffff;
+}
+
+/* 하위 메뉴 줄: 흰 바탕, 탭은 해당 메뉴 바로 아래에서 시작, 지금 화면은 밑줄 */
+.gnb__subbar {
+  position: relative;
+  height: 54px;
+  border-bottom: 1px solid var(--line-strong);
+  background: #ffffff;
+}
+/* 하위 메뉴가 없는 화면(홈 등)에서 마우스를 올렸을 때: 본문 위에 겹쳐 띄움 */
+.gnb__subbar.is-overlay {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  box-shadow: 0 10px 24px rgba(2, 18, 44, 0.18);
+}
+.gnb__tabs {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  gap: 36px;
+  white-space: nowrap;
+  /* left는 메뉴의 가운데 좌표: 탭 묶음의 가운데가 그 자리에 오게 */
+  transform: translateX(-50%);
+}
+.gnb__tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--sub);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.gnb__tab:hover {
+  color: var(--navy);
+}
+.gnb__tab.active {
+  color: var(--navy);
+  font-weight: 700;
+}
+.gnb__tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: #0067ac;
+}
+.gnb__bell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: #ffffff;
+}
+.gnb__me {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.gnb__me:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+/* 내 정보 화면을 보고 있을 때 */
+.gnb__me.active {
+  border-color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.22);
+}
+.gnb__avatar {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  margin-left: 6px;
-  border-radius: 999px;
-  background: var(--red-bg);
-  color: var(--red);
-  font-size: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #2d5c9e;
   font-weight: 700;
 }
-.topbar__user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.topbar__user > span:last-child {
+.gnb__who {
   display: flex;
   flex-direction: column;
-  line-height: 1.3;
+  line-height: 1.25;
 }
-.topbar__avatar {
+.gnb__who b {
+  font-size: 13px;
+}
+.gnb__who small {
+  font-size: 11px;
+  color: #c9dbf1;
+}
+.gnb__logout {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--tint-strong);
-  color: var(--blue);
-  font-weight: 700;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background: none;
+  color: #ffffff;
+  font-size: 13px;
+}
+.gnb__logout:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 /* 본문 */
@@ -107,14 +215,15 @@
   flex-direction: column;
   gap: 24px;
   width: 100%;
-  max-width: 1320px;
+  max-width: 1240px;
   margin: 0 auto;
-  /* 아래 떠 있는 메뉴에 가려지지 않도록 아래 여백을 넉넉히 */
-  padding: 32px 40px 128px;
+  padding: 32px 40px 40px;
+  box-sizing: content-box;
 }
 .corp--home .corp__body {
   max-width: none;
-  padding: 0 0 128px;
+  padding: 0 0 40px;
+  box-sizing: border-box;
 }
 .corp__foot {
   margin-top: auto;
@@ -124,58 +233,10 @@
 }
 .corp--home .corp__foot {
   width: 100%;
-  max-width: 1320px;
+  max-width: 1240px;
   margin: auto auto 0;
   padding: 16px 40px 0;
-}
-
-/* 화면 아래 떠 있는 메뉴 (독) */
-.dock {
-  position: fixed;
-  left: 50%;
-  bottom: 24px;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px;
-  border-radius: 20px;
-  background: #042c53;
-  box-shadow: 0 14px 34px rgba(4, 44, 83, 0.28);
-  transform: translateX(-50%);
-}
-.dock__item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-width: 72px;
-  padding: 8px 12px 7px;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  color: #b5d4f4;
-  font-size: 12px;
-  font-weight: 500;
-  text-decoration: none;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-.dock__item:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--white);
-}
-.dock__item.active {
-  background: #e6f1fb;
-  color: #042c53;
-  font-weight: 700;
-}
-.dock__sep {
-  width: 1px;
-  height: 32px;
-  margin: 0 4px;
-  background: rgba(181, 212, 244, 0.25);
+  box-sizing: content-box;
 }
 
 .page-head {
