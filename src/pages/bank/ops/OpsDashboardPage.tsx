@@ -39,8 +39,8 @@ export function OpsDashboardPage() {
         }
       />
       <TWarn>
-        가입 신청 상세는 조회 사유를 입력한 뒤에 열리며, 모든 조회와 설정 변경은 처리·조회 기록에
-        남습니다.
+        가입 신청 상세는 조회 사유를 입력한 뒤에 열리며, 가입 신청 조회와 승인·반려 내역은 처리·조회
+        기록에 남습니다.
       </TWarn>
 
       {loading && !data ? (
@@ -197,7 +197,6 @@ export function OpsDashboardPage() {
 
           <TFKeys
             keys={[
-              { label: '설정값 관리', fkey: 'F5', onClick: () => navigate('/bank/ops/settings') },
               { label: '처리·조회 기록', fkey: 'F6', onClick: () => navigate('/bank/ops/logs') },
               {
                 label: '가입 승인',

@@ -17,7 +17,7 @@ import type {
 import { won } from '../lib/format';
 import { bankSummary } from './bank';
 import { alertBase, computeAlerts, DONE_BEFORE, events, loans, paymentDelays } from './loan-data';
-import { addAudit, nowStamp, settings } from './shared';
+import { addAudit, markMessageHandled, nowStamp, settings } from './shared';
 
 const AS_OF = '2026-11-23';
 const OFFICER = '이도윤(여신)';
@@ -204,6 +204,8 @@ export function mockAlertAction(id: string, type: AlertActionType): Promise<Aler
   const base = alertBase.find((x) => x.id === id);
   if (!base) return Promise.reject(new ApiError('경보를 찾을 수 없습니다.', 404, 'NOT_FOUND'));
   base.actions.unshift({ type, by: OFFICER, at: today() });
+  // 조치를 기록하면 이 경보 알림은 처리한 것으로 보고 알림메시지에서 뺍니다.
+  markMessageHandled('loan', `alert-${id}`);
   addAudit({
     actor: OFFICER,
     kind: '처리',

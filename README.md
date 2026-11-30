@@ -40,45 +40,53 @@ npm run dev            # http://localhost:5173
 
 ## 화면
 
-| 경로                              | 화면                                                        |
-| --------------------------------- | ----------------------------------------------------------- |
-| `/login`                          | 기업 로그인                                                 |
-| `/login?type=bank`                | 은행 로그인 (내부망이 아니면 접속 차단 화면)                |
-| `/signup`                         | 기업 회원가입 (약관동의 → 업체정보 입력 → 가입완료)         |
-| `/corp`                           | 기업 홈                                                     |
-| `/corp/orders`                    | 발주 목록 (받은 발주 / 낸 발주)                             |
-| `/corp/orders/:id`                | 발주 상세 (진행 단계별 버튼: 수락·납품 등록·수령 확인 등)   |
-| `/corp/orders/new`                | 발주 등록                                                   |
-| `/corp/fund`                      | 생산자금                                                    |
-| `/corp/alerts`                    | 거래처 경보                                                 |
-| `/corp/me`                        | 내 정보                                                     |
-| `/bank/review`                    | 심사 대시보드                                               |
-| `/bank/review/applications`       | 한도 신청 심사 (상세는 조회 사유를 고른 뒤 열림)            |
-| `/bank/review/applications/:id`   | 심사 상세 (자격 확인·등급·판정·신보 결과 입력)              |
-| `/bank/review/companies`          | 기업 심사 정보 (검색, [수정] 버튼으로 수정 창)              |
-| `/bank/review/companies/logs`     | 수정 이력 조회 (기업명·수정자·수정일 검색)                  |
-| `/bank/review/chain`              | 발주 체인 조회 (기업 검색 + 체인 그림)                      |
-| `/bank/review/chain-loans`        | 체인 대출 현황 (같은 검색 + 체인 안의 발주와 대출)          |
-| `/bank/ops`                       | 운영 대시보드                                               |
-| `/bank/ops/signups`               | 기업 가입 승인 (승인·반려)                                  |
-| `/bank/ops/signups/:id`           | 가입 신청 상세 (조회 사유를 고른 뒤 열림, 승인·반려)        |
-| `/bank/ops/settings`              | 설정값 관리 (등급 기준·경보 가중치·경보 단계)               |
-| `/bank/ops/logs`                  | 처리·조회 기록 (열람만)                                     |
-| `/bank/loan`                      | 여신 대시보드                                               |
-| `/bank/loan/pending`              | 승인 대기 (승인 대기·보류 신청, 확인 항목)                  |
-| `/bank/loan/loans`                | 대출 현황 (실행·연체·상환 완료, 대출 잔액)                  |
-| `/bank/loan/loans/:id`            | 대출 상세 (조회 사유를 고른 뒤 열림, 승인하고 실행·보류)    |
-| `/bank/loan/delays`               | 대금 지급 지연 (지연 일수, 받는 기업의 대출)                |
-| `/bank/loan/alerts`               | 리스크 경보                                                 |
-| `/bank/loan/alerts/:id`           | 경보 상세 (점수와 신호·조치 기록·전이 계산)                 |
-| `/bank/loan/events`               | 이벤트 신호 등록 (체납·신용등급 하락·부도·회생 신청·휴폐업) |
-| `/bank/loan/chain`                | 발주 체인 조회 (심사와 같은 화면)                           |
-| `/bank/loan/chain-loans`          | 체인 대출 현황 (심사와 같은 화면)                           |
-| `/bank/{review,loan,ops}/notices` | 공지·규정 (역할별 공지와 업무 규정)                         |
+| 경로                              | 화면                                                         |
+| --------------------------------- | ------------------------------------------------------------ |
+| `/login`                          | 기업 로그인                                                  |
+| `/login?type=bank`                | 은행 로그인 (내부망이 아니면 접속 차단 화면)                 |
+| `/signup`                         | 기업 회원가입 (약관동의 → 업체정보 입력 → 가입완료)          |
+| `/corp`                           | 기업 홈                                                      |
+| `/corp/orders`                    | 발주 목록 (받은 발주 / 낸 발주)                              |
+| `/corp/orders/:id`                | 발주 상세 (진행 단계별 버튼: 수락·납품 등록·수령 확인 등)    |
+| `/corp/orders/new`                | 발주 등록                                                    |
+| `/corp/fund`                      | 생산자금                                                     |
+| `/corp/alerts`                    | 거래처 경보                                                  |
+| `/corp/me`                        | 내 정보                                                      |
+| `/bank/review`                    | 심사 대시보드                                                |
+| `/bank/review/applications`       | 한도 신청 심사 (상세는 조회 사유를 고른 뒤 열림)             |
+| `/bank/review/applications/:id`   | 심사 상세 (자격 확인·등급·판정·신보 결과 입력)               |
+| `/bank/review/companies`          | 기업 심사 정보 (검색, [수정] 버튼으로 수정 창)               |
+| `/bank/review/companies/logs`     | 수정 이력 조회 (기업명·수정자·수정일 검색)                   |
+| `/bank/review/chain`              | 발주 체인 조회 (기업 검색 + 체인 그림)                       |
+| `/bank/review/chain-loans`        | 체인 대출 현황 (같은 검색 + 체인 안의 발주와 대출)           |
+| `/bank/ops`                       | 운영 대시보드                                                |
+| `/bank/ops/signups`               | 기업 가입 승인 (승인·반려)                                   |
+| `/bank/ops/signups/:id`           | 가입 신청 상세 (조회 사유를 고른 뒤 열림, 승인·반려)         |
+| `/bank/ops/logs`                  | 처리·조회 기록 (열람만)                                      |
+| `/bank/loan`                      | 여신 대시보드                                                |
+| `/bank/loan/pending`              | 승인 대기 (승인 대기·보류 신청, 확인 항목)                   |
+| `/bank/loan/loans`                | 대출 현황 (실행·연체·상환 완료, 대출 잔액)                   |
+| `/bank/loan/loans/:id`            | 대출 상세 (조회 사유를 고른 뒤 열림, 승인하고 실행·보류)     |
+| `/bank/loan/delays`               | 대금 지급 지연 (지연 일수, 받는 기업의 대출)                 |
+| `/bank/loan/alerts`               | 리스크 경보                                                  |
+| `/bank/loan/alerts/:id`           | 경보 상세 (점수와 신호·조치 기록·전이 계산)                  |
+| `/bank/loan/events`               | 이벤트 신호 등록 (체납·신용등급 하락·부도·회생 신청·휴폐업)  |
+| `/bank/loan/chain`                | 발주 체인 조회 (심사와 같은 화면)                            |
+| `/bank/loan/chain-loans`          | 체인 대출 현황 (심사와 같은 화면)                            |
+| `/bank/{review,loan,ops}/notices` | 공지·규정 (역할별 공지와 업무 규정, `?id=`로 공지 바로 열기) |
 
 은행 화면은 심사·여신·운영 담당 모두 만들었습니다.
 
 은행 화면(심사·여신·운영)은 모두 영업점 단말 느낌의 촘촘한 화면(상단 툴바·메뉴 트리·화면 번호 탭·알림메시지·상태 줄)으로 되어 있습니다. 화면 번호는 심사 R, 여신 L, 운영 O로 시작합니다. 기능키로도 움직일 수 있고, 키 안내는 왼쪽 [도움말]에 있습니다.
+
+오른쪽 알림메시지에는 로그인한 담당자의 역할에 맞는 알림만 나옵니다. 알림을 누르면 그 건의 화면으로 갑니다 (상세 화면은 조회 사유를 고른 뒤 열림).
+
+- 심사: 한도 심사 대기·신보 결과 입력 대기 건 → 심사 상세 (리스크 경보 기업은 먼저)
+- 여신: 리스크 경보 → 경보 상세, 상환 지연·승인 대기·보류 → 대출 상세, 대금 지급 지연 → 지급 지연 화면
+- 운영: 가입 승인 대기 → 가입 신청 상세
+- 공통: 그 역할 대상 최근 공지 3건 → 공지·규정 화면의 그 공지
+
+처리한 알림은 바로 빠집니다. 심사 판정 확정, 대출 승인·보류, 경보 조치 기록, 가입 승인·반려를 하면 그 알림이 사라집니다. 따로 처리할 일이 없는 확인용 알림(공지, 상환 지연, 대금 지급 지연)은 눌러서 열어 보면 사라집니다.
 
 ## 목업 모드
 
@@ -126,6 +134,8 @@ npm run dev            # http://localhost:5173
 | GET    | `/api/corp/me`                                              | 내 정보                                                                                                                         |
 | PATCH  | `/api/corp/me/consents/{key}`                               | 선택 동의 변경                                                                                                                  |
 | GET    | `/api/bank/summary`                                         | 은행 공통 집계 (단말 메뉴의 심사·승인·가입 대기 건수)                                                                           |
+| GET    | `/api/bank/messages`                                        | 단말 알림메시지 (토큰의 역할에 맞는 알림만, 항목마다 이동할 화면 `to`, 처리한 알림은 빠짐)                                      |
+| POST   | `/api/bank/messages/{id}/read`                              | 확인용 알림(공지·지연)을 열어 봄 → 다음부터 빠짐                                                                                |
 | GET    | `/api/bank/review/dashboard`                                | 심사 대시보드                                                                                                                   |
 | GET    | `/api/bank/review/applications`                             | 한도 신청 목록                                                                                                                  |
 | GET    | `/api/bank/review/applications/{id}?reason=`                | 한도 신청 상세 (조회 사유 기록)                                                                                                 |
@@ -139,8 +149,6 @@ npm run dev            # http://localhost:5173
 | GET    | `/api/bank/ops/signups/{id}?reason=`                        | 가입 신청 상세 (조회 사유 기록)                                                                                                 |
 | POST   | `/api/bank/ops/signups/{id}/approve`                        | 가입 승인                                                                                                                       |
 | POST   | `/api/bank/ops/signups/{id}/reject`                         | 가입 반려 { reason }                                                                                                            |
-| GET    | `/api/bank/ops/settings`                                    | 설정값                                                                                                                          |
-| PUT    | `/api/bank/ops/settings`                                    | 설정값 저장                                                                                                                     |
 | GET    | `/api/bank/ops/audit-logs?from=&to=&actor=&kind=`           | 처리·조회 기록                                                                                                                  |
 | GET    | `/api/bank/chains?company=&tier=`                           | 발주 체인 조회 (검색한 기업이 들어 있는 체인 모두. `company`를 여러 번 주면 그 기업끼리 주고받은 발주가 있는 체인만, 양쪽 방향) |
 | GET    | `/api/bank/loan/dashboard`                                  | 여신 대시보드                                                                                                                   |

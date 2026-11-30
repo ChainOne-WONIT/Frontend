@@ -356,9 +356,27 @@ export interface MyActivity {
   items: AuditLog[];
 }
 
-/** 단말 오른쪽 알림메시지 */
+/** 단말 오른쪽 알림메시지. 로그인한 담당자의 역할에 맞는 알림만 옵니다. */
+export interface BankMessage {
+  id: string;
+  /** 'YYYY-MM-DD' 또는 'YYYY-MM-DD HH:mm' */
+  at: string;
+  /** 알림 종류, 예: '심사 대기', '공지' */
+  tag: string;
+  /** 경보·지연처럼 먼저 볼 알림 */
+  urgent?: boolean;
+  title: string;
+  detail: string;
+  /** 누르면 갈 단말 화면 주소 */
+  to: string;
+  /**
+   * 따로 처리할 일이 없는 확인용 알림(공지·지연 안내). 눌러서 열면 읽음으로 기록되어 빠집니다.
+   * 나머지 알림은 그 건을 처리(판정·승인·보류·반려·경보 조치)하면 빠집니다.
+   */
+  readOnOpen?: boolean;
+}
 export interface BankMessages {
-  messages: { at: string; title: string; detail: string }[];
+  messages: BankMessage[];
 }
 
 export interface ReviewApplications {
@@ -609,11 +627,6 @@ export interface OpsSettings {
   };
   /** 경보 단계 기준 (점 이상) */
   stages: { watch: number; caution: number; alert: number };
-}
-
-export interface SettingsOverview {
-  settings: OpsSettings;
-  logs: { date: string; actor: string; text: string }[];
 }
 
 export interface AuditQuery {

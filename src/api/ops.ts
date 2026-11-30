@@ -3,8 +3,6 @@ import type {
   AuditLogs,
   AuditQuery,
   OpsDashboard,
-  OpsSettings,
-  SettingsOverview,
   SignupApprovals,
   SignupDetail,
   SignupViewReason,
@@ -33,18 +31,6 @@ export function approveSignup(id: string): Promise<SignupApprovals> {
 export function rejectSignup(id: string, reason: string): Promise<SignupApprovals> {
   if (USE_MOCK) return mock.mockRejectSignup(id, reason);
   return request('POST', `/api/bank/ops/signups/${encodeURIComponent(id)}/reject`, { reason });
-}
-
-/** 설정값 — GET /api/bank/ops/settings */
-export function getSettings(): Promise<SettingsOverview> {
-  if (USE_MOCK) return mock.mockSettings();
-  return request('GET', '/api/bank/ops/settings');
-}
-
-/** 설정값 저장 — PUT /api/bank/ops/settings */
-export function updateSettings(body: OpsSettings): Promise<SettingsOverview> {
-  if (USE_MOCK) return mock.mockUpdateSettings(body);
-  return request('PUT', '/api/bank/ops/settings', body);
 }
 
 /** 처리·조회 기록 — GET /api/bank/ops/audit-logs?from=&to=&actor=&kind= */

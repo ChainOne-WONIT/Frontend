@@ -4,22 +4,12 @@ import type {
   AuditLogs,
   AuditQuery,
   OpsDashboard,
-  OpsSettings,
-  SettingsOverview,
   SignupApprovals,
   SignupDetail,
   SignupViewReason,
 } from '../api/types';
 import { bankSummary } from './bank';
-import {
-  addAudit,
-  auditLogs,
-  nowStamp,
-  settingLogs,
-  settings,
-  signupApps,
-  signupExtras,
-} from './shared';
+import { addAudit, auditLogs, nowStamp, signupApps, signupExtras } from './shared';
 
 const AS_OF = '2026-11-23';
 const OPERATOR = '박서진(운영)';
@@ -84,63 +74,6 @@ export function mockRejectSignup(id: string, reason: string): Promise<SignupAppr
   } catch (e) {
     return Promise.reject(e);
   }
-}
-
-export function mockSettings(): Promise<SettingsOverview> {
-  return mockDelay({ settings, logs: settingLogs });
-}
-
-const LABELS: { [G in keyof OpsSettings]: Record<keyof OpsSettings[G], [string, string]> } = {
-  grade: {
-    stableBelow: ['안정 기준', '%'],
-    excludeFrom: ['제외 기준', '%'],
-    perOrderRatio: ['건별 한도 비율', '%'],
-  },
-  weights: {
-    payDelay: ['지급 지연 가중치', '점'],
-    repayDelay: ['상환 지연 가중치', '점'],
-    orderDrop: ['발주 급감 가중치', '점'],
-    deliveryDelay: ['납품 지연 가중치', '점'],
-    event: ['이벤트 가중치', '점'],
-  },
-  stages: {
-    watch: ['관심 기준', '점'],
-    caution: ['주의 기준', '점'],
-    alert: ['경보 기준', '점'],
-  },
-};
-
-export function mockUpdateSettings(next: OpsSettings): Promise<SettingsOverview> {
-  const g = next.grade;
-  const st = next.stages;
-  const all = Object.values(next).flatMap((grp) => Object.values(grp) as number[]);
-  if (all.some((v) => !Number.isFinite(v) || v < 0 || v > 100))
-    return Promise.reject(new ApiError('모든 값은 0~100 사이로 입력해 주세요.', 400, 'INVALID'));
-  if (g.stableBelow >= g.excludeFrom)
-    return Promise.reject(new ApiError('안정 기준은 제외 기준보다 작아야 합니다.', 400, 'INVALID'));
-  if (!(st.watch < st.caution && st.caution < st.alert))
-    return Promise.reject(
-      new ApiError('경보 단계 기준은 관심 < 주의 < 경보 순서여야 합니다.', 400, 'INVALID'),
-    );
-
-  const changes: string[] = [];
-  for (const group of Object.keys(LABELS) as (keyof OpsSettings)[]) {
-    const labels = LABELS[group] as Record<string, [string, string]>;
-    const cur = settings[group] as Record<string, number>;
-    const nv = next[group] as Record<string, number>;
-    for (const key of Object.keys(labels)) {
-      if (cur[key] === nv[key]) continue;
-      const [label, unit] = labels[key];
-      changes.push(`${label} ${cur[key]}${unit} → ${nv[key]}${unit}`);
-      cur[key] = nv[key];
-    }
-  }
-  const today = nowStamp().slice(0, 10);
-  for (const text of changes) {
-    settingLogs.unshift({ date: today, actor: OPERATOR, text });
-    addAudit({ actor: OPERATOR, kind: '처리', content: `설정값 변경: ${text}`, target: '설정값' });
-  }
-  return mockDelay({ settings, logs: settingLogs });
 }
 
 export function mockAuditLogs(q: AuditQuery): Promise<AuditLogs> {

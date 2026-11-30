@@ -501,6 +501,40 @@
   background: #e3f5ea;
   color: #1b7a46;
 }
+.tm-kind--warn {
+  background: #fde8e6;
+  color: #c0392b;
+}
+
+/* 알림메시지 한 줄: 누르면 그 화면으로 갑니다 */
+.tm-msgs li.tm-msg {
+  padding: 0;
+}
+.tm-msg__btn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tm-msg__btn:hover {
+  background: #f0f5fb;
+}
+.tm-msg__btn.is-urgent {
+  border-left-color: #e0574a;
+}
+.tm-msg__btn.is-here {
+  outline: 1px solid #e0b400;
+  outline-offset: -1px;
+  background: #fff8d6;
+}
 .tm-topmenu button.is-on {
   text-decoration: underline;
   text-underline-offset: 4px;

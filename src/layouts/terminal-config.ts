@@ -269,12 +269,6 @@ export const TERMINAL_ROLES: Record<BankRole, TerminalRole> = {
         match: /^\/bank\/ops\/signups\/?$/,
       },
       {
-        code: 'O0300',
-        title: '설정값 관리',
-        path: '/bank/ops/settings',
-        match: /^\/bank\/ops\/settings/,
-      },
-      {
         code: 'O0400',
         title: '처리·조회 기록',
         path: '/bank/ops/logs',
@@ -290,7 +284,6 @@ export const TERMINAL_ROLES: Record<BankRole, TerminalRole> = {
     rail: [
       { label: '업무', to: '/bank/ops', icon: 'grid', end: true, hint: '운영 대시보드' },
       { label: '가입', to: '/bank/ops/signups', icon: 'userCheck', hint: '기업 가입 승인 (F4)' },
-      { label: '설정', to: '/bank/ops/settings', icon: 'sliders', hint: '설정값 관리 (F5)' },
       { label: '기록', to: '/bank/ops/logs', icon: 'history', hint: '처리·조회 기록 (F6)' },
     ],
     tree: [
@@ -304,8 +297,6 @@ export const TERMINAL_ROLES: Record<BankRole, TerminalRole> = {
         count: 'signupPending',
       },
       { label: '가입 신청 상세', depth: 2, match: /^\/bank\/ops\/signups\/.+/ },
-      { label: '설정', depth: 0, group: true },
-      { label: '설정값 관리', depth: 1, to: '/bank/ops/settings' },
       { label: '기록', depth: 0, group: true },
       { label: '처리·조회 기록', depth: 1, to: '/bank/ops/logs' },
       { label: '공지·규정', depth: 0, to: '/bank/ops/notices' },
@@ -314,9 +305,8 @@ export const TERMINAL_ROLES: Record<BankRole, TerminalRole> = {
       ['F2', '조회 (툴바 [조회]와 같음)'],
       ['F3', '목록으로 (가입 신청 상세)'],
       ['F4', '기업 가입 승인 / 상세 조회'],
-      ['F5', '설정값 관리'],
       ['F6', '처리·조회 기록'],
-      ['F7', '가입 승인 · 설정값 저장'],
+      ['F7', '가입 승인'],
       ['F8', '반려'],
       ...COMMON_TAIL,
     ],

@@ -2,7 +2,10 @@
 import { ApiError, mockDelay } from '../api/client';
 import type {
   BankLoginResponse,
+  BankMessage,
   BankMessages,
+  BankRole,
+  BankRoleName,
   MyActivity,
   BankUser,
   Chain,
@@ -28,8 +31,17 @@ import type {
   ViewReason,
 } from '../api/types';
 import { won } from '../lib/format';
-import { computeAlerts, loanCounts } from './loan-data';
-import { addAudit, auditLogs, nowStamp, settings, signupApps } from './shared';
+import { computeAlerts, loanCounts, loans, paymentDelays } from './loan-data';
+import { noticesFor } from './notices';
+import {
+  addAudit,
+  auditLogs,
+  isMessageHandled,
+  markMessageHandled,
+  nowStamp,
+  settings,
+  signupApps,
+} from './shared';
 
 const AS_OF = '2026-11-23';
 const REVIEWER = '김하늘(심사)';
@@ -494,6 +506,8 @@ export function mockReviewDecision(id: string, req: ReviewDecisionRequest): Prom
       content: `한도 심사 ${req.result === 'PASS' ? '통과' : '제외'}로 확정`,
       target: `${a.id} ${a.companyName}`,
     });
+    // 판정을 확정하면 이 신청의 알림은 처리한 것으로 봅니다. 신보 결과는 신보 회신이 온 뒤 목록에서 입력합니다.
+    markMessageHandled('review', `review-${a.id}`);
     if (req.result === 'PASS') {
       a.status = 'KODIT_REVIEW';
     } else {
@@ -776,15 +790,114 @@ export function mockBankSummary(): Promise<BankSummary> {
   return mockDelay(bankSummary());
 }
 
-/** 단말 오른쪽 알림메시지: 최근 처리·조회 기록에서 만듭니다. */
-export function mockBankMessages(): Promise<BankMessages> {
+const ROLE_NAME: Record<BankRole, BankRoleName> = { review: '심사', loan: '여신', ops: '운영' };
+
+/** 이 역할이 처리할 일 (누르면 그 건의 화면으로 갑니다) */
+function workMessages(role: BankRole): BankMessage[] {
+  if (role === 'review') {
+    const alerted = new Map(computeAlerts().map((a) => [a.companyName, a]));
+    return applications
+      .filter((a) => a.status === 'REVIEW' || a.status === 'KODIT_REVIEW')
+      .map((a) => {
+        const al = alerted.get(a.companyName);
+        return {
+          id: `review-${a.id}`,
+          at: a.appliedAt,
+          tag: a.status === 'REVIEW' ? '심사 대기' : '신보 결과 입력',
+          urgent: !!al,
+          title: `${a.id} ${a.companyName}`,
+          detail: `한도 신청 · 발주처 ${a.counterpartyName}${al ? ` · 리스크 ${al.stage}` : ''}`,
+          to: `/bank/review/applications/${a.id}`,
+        };
+      });
+  }
+  if (role === 'loan') {
+    return [
+      ...computeAlerts().map((a) => ({
+        id: `alert-${a.id}`,
+        at: a.actions[0]?.at ?? AS_OF,
+        tag: `리스크 ${a.stage}`,
+        urgent: a.stage !== '관심',
+        title: a.companyName,
+        detail: `${a.score}점 · ${a.signals.map((s) => s.label).join(', ')}`,
+        to: `/bank/loan/alerts/${a.id}`,
+      })),
+      ...loans
+        .filter((l) => l.status === 'OVERDUE')
+        .map((l) => ({
+          id: `overdue-${l.id}`,
+          at: l.dueDate ?? l.appliedAt,
+          tag: '상환 지연',
+          urgent: true,
+          readOnOpen: true,
+          title: `${l.id} ${l.companyName}`,
+          detail: `만기 ${l.dueDate} · ${won(l.amount)}`,
+          to: `/bank/loan/loans/${l.id}`,
+        })),
+      ...paymentDelays.map((d) => ({
+        id: `delay-${d.orderId}`,
+        at: d.payDueDate,
+        tag: '대금 지급 지연',
+        urgent: true,
+        readOnOpen: true,
+        title: `${d.orderId} ${d.item}`,
+        detail: `${d.from} → ${d.to} · 지급 예정일 ${d.payDueDate}`,
+        to: '/bank/loan/delays',
+      })),
+      // 승인하거나 보류하면 처리한 것이므로 승인 대기만 알립니다.
+      ...loans
+        .filter((l) => l.status === 'PENDING')
+        .map((l) => ({
+          id: `loan-${l.id}`,
+          at: l.appliedAt,
+          tag: '승인 대기',
+          title: `${l.id} ${l.companyName}`,
+          detail: `${l.orderItem} · ${won(l.amount)}${l.flags.length ? ` · 확인 항목 ${l.flags.length}건` : ''}`,
+          to: `/bank/loan/loans/${l.id}`,
+        })),
+    ];
+  }
+  return signupApps
+    .filter((s) => s.status === 'PENDING')
+    .map((s) => ({
+      id: `signup-${s.id}`,
+      at: s.appliedAt,
+      tag: '가입 승인 대기',
+      title: s.companyName,
+      detail: `${s.industry} · 대표 ${s.ceoName}${s.consents.creditInfo ? '' : ' · 신용정보 동의 없음'}`,
+      to: `/bank/ops/signups/${s.id}`,
+    }));
+}
+
+/**
+ * 단말 오른쪽 알림메시지: 로그인한 담당자의 역할(심사·여신·운영)이 볼 알림만.
+ * 처리할 일(급한 것 먼저)과 이 역할 대상 공지를 모읍니다. 백엔드는 토큰으로 역할을 압니다.
+ * 처리한 알림(판정·승인·보류·반려·경보 조치)과 열어 본 확인용 알림(공지·지연)은 빠집니다.
+ */
+export function mockBankMessages(role: BankRole): Promise<BankMessages> {
+  const work = workMessages(role).sort(
+    (a, b) => Number(!!b.urgent) - Number(!!a.urgent) || b.at.localeCompare(a.at),
+  );
+  const notices: BankMessage[] = noticesFor(ROLE_NAME[role])
+    .slice(0, 3)
+    .map((n) => ({
+      id: `notice-${n.id}`,
+      at: n.postedAt,
+      tag: n.kind,
+      title: n.title,
+      detail: `${n.author} 게시`,
+      to: `/bank/${role}/notices?id=${n.id}`,
+      readOnOpen: true,
+    }));
   return mockDelay({
-    messages: auditLogs.slice(0, 6).map((l) => ({
-      at: l.at.slice(11) || l.at,
-      title: l.content.replace(/\s*\(.*\)$/, '').split(':')[0],
-      detail: `${l.target} · ${l.actor}`,
-    })),
+    messages: [...work, ...notices].filter((m) => !isMessageHandled(role, m.id)),
   });
+}
+
+/** 확인용 알림(공지·지연)을 열어 봤다고 기록합니다. 다음부터 알림메시지에서 빠집니다. */
+export function mockReadBankMessage(role: BankRole, id: string): Promise<void> {
+  markMessageHandled(role, id);
+  return mockDelay(undefined);
 }
 
 /** 로그인한 뒤(since 'YYYY-MM-DD HH:mm' 이후) 이 직원이 한 처리·조회 */

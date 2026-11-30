@@ -16,7 +16,7 @@ import {
   type FavScreen,
 } from '../lib/favorites';
 import { ScreenActiveContext } from '../lib/screen-active';
-import { getBankMessages, getBankSummary, getMyActivity } from '../api/bank';
+import { getBankMessages, getBankSummary, getMyActivity, readBankMessage } from '../api/bank';
 import type { BankSummary } from '../api/types';
 import { Icon } from '../components/Icon';
 import { TWindow } from '../components/terminal';
@@ -123,7 +123,9 @@ export function TerminalLayout() {
     return () => clearInterval(t);
   }, []);
 
-  const msgs = useAsync(getBankMessages, [pathname]);
+  // 알림메시지: 로그인한 역할(심사·여신·운영)이 볼 알림만. 누르면 그 화면으로 갑니다.
+  const role = user?.role ?? 'review';
+  const msgs = useAsync(() => getBankMessages(role), [pathname, role]);
   // 메뉴 이름 뒤 대기 건수. 화면을 옮기거나 처리하면 새로 불러옵니다.
   const summary = useAsync(getBankSummary, [pathname]);
   const treeLabel = (label: string, count?: keyof BankSummary['counts']) => {
@@ -452,16 +454,39 @@ export function TerminalLayout() {
               </button>
             </div>
             {panel === 'msgs' ? (
-              <ul>
-                {msgs.data?.messages.map((m, i) => (
-                  <li key={i}>
-                    <span>
-                      <em>{m.at}</em> <b>{m.title}</b>
-                    </span>
-                    <small>{m.detail}</small>
-                  </li>
-                ))}
-              </ul>
+              msgs.data && msgs.data.messages.length === 0 ? (
+                <p className="tm-msgs__empty">새 알림이 없습니다.</p>
+              ) : (
+                <ul>
+                  {msgs.data?.messages.map((m) => {
+                    const here = pathname + location.search === m.to;
+                    return (
+                      <li key={m.id} className="tm-msg">
+                        <button
+                          type="button"
+                          className={`tm-msg__btn${m.urgent ? ' is-urgent' : ''}${here ? ' is-here' : ''}`}
+                          title={`${m.title} 화면으로 가기`}
+                          aria-current={here ? 'page' : undefined}
+                          onClick={() => {
+                            navigate(m.to);
+                            // 확인용 알림(공지·지연)은 열어 보면 확인한 것으로 보고 목록에서 뺍니다.
+                            if (m.readOnOpen) void readBankMessage(role, m.id).then(reloadMsgs);
+                          }}
+                        >
+                          <span>
+                            <em>{m.at.slice(5)}</em>{' '}
+                            <i className={`tm-kind tm-kind--${m.urgent ? 'warn' : 'act'}`}>
+                              {m.tag}
+                            </i>{' '}
+                            <b>{m.title}</b>
+                          </span>
+                          <small>{m.detail}</small>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )
             ) : (
               <>
                 <p className="tm-msgs__since">

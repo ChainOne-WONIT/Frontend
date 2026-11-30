@@ -21,7 +21,6 @@ import { PaymentDelaysPage } from './pages/bank/loan/PaymentDelaysPage';
 import { RiskAlertsPage } from './pages/bank/loan/RiskAlertsPage';
 import { AuditLogPage } from './pages/bank/ops/AuditLogPage';
 import { OpsDashboardPage } from './pages/bank/ops/OpsDashboardPage';
-import { SettingsPage } from './pages/bank/ops/SettingsPage';
 import { SignupDetailPage } from './pages/bank/ops/SignupDetailPage';
 import { SignupApprovalsPage } from './pages/bank/ops/SignupApprovalsPage';
 import { TerminalChainPage } from './pages/bank/review/TerminalChainPage';
@@ -118,7 +117,6 @@ export default function App() {
         <Route index element={<OpsDashboardPage />} />
         <Route path="signups" element={<SignupApprovalsPage />} />
         <Route path="signups/:id" element={<SignupDetailPage />} />
-        <Route path="settings" element={<SettingsPage />} />
         <Route path="logs" element={<AuditLogPage />} />
         <Route path="notices" element={<NoticesPage />} />
       </Route>

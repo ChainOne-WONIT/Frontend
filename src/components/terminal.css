@@ -432,13 +432,6 @@ input.tf::placeholder {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-/* 설정값: 바뀐 칸 */
-.tf--changed {
-  border-color: #1f6fb8;
-  box-shadow: 0 0 0 1px #1f6fb8;
-  color: #1f6fb8;
-  font-weight: 700;
-}
 /* 구역 묶음 */
 .tt-group {
   display: flex;

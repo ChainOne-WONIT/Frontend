@@ -1,6 +1,7 @@
 import { request, USE_MOCK } from './client';
 import type {
   BankMessages,
+  BankRole,
   BankSummary,
   MyActivity,
   ChainQuery,
@@ -95,10 +96,16 @@ export function getBankSummary(): Promise<BankSummary> {
   return request('GET', '/api/bank/summary');
 }
 
-/** 단말 알림메시지 — GET /api/bank/messages */
-export function getBankMessages(): Promise<BankMessages> {
-  if (USE_MOCK) return mock.mockBankMessages();
+/** 단말 알림메시지 (로그인한 담당자 역할의 알림만) — GET /api/bank/messages */
+export function getBankMessages(role: BankRole): Promise<BankMessages> {
+  if (USE_MOCK) return mock.mockBankMessages(role);
   return request('GET', '/api/bank/messages');
+}
+
+/** 확인용 알림을 열어 봄 (다음부터 빠짐) — POST /api/bank/messages/{id}/read */
+export function readBankMessage(role: BankRole, id: string): Promise<void> {
+  if (USE_MOCK) return mock.mockReadBankMessage(role, id);
+  return request('POST', `/api/bank/messages/${encodeURIComponent(id)}/read`);
 }
 
 /** 로그인한 뒤 내 처리·조회 기록 — GET /api/bank/me/activity?since= */

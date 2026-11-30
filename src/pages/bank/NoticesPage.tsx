@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { getBankNotices } from '../../api/notices';
 import type { BankNotices } from '../../api/types';
 import {
@@ -31,7 +32,10 @@ export function NoticesPage() {
 
   const [draft, setDraft] = useState<{ kind: '' | Kind; q: string }>({ kind: '', q: '' });
   const [filter, setFilter] = useState(draft);
-  const [selected, setSelected] = useState<string | null>(null);
+  // 고른 공지는 주소(?id=)에 담습니다. 알림메시지에서 공지를 누르면 그 공지가 바로 열립니다.
+  const [params, setParams] = useSearchParams();
+  const selected = params.get('id');
+  const setSelected = (id: string) => setParams({ id }, { replace: true });
 
   const q = filter.q.trim();
   const has = (texts: string[]) => !q || texts.some((t) => t.includes(q));

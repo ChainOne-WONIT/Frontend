@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import { getAuditLogs } from '../../../api/ops';
 import type { AuditQuery } from '../../../api/types';
 import {
@@ -22,7 +21,6 @@ const ROLES = ['심사', '여신', '운영'];
 
 /** [O0400] 처리·조회 기록 (단말형, 열람만) */
 export function AuditLogPage() {
-  const navigate = useNavigate();
   const [draft, setDraft] = useState<AuditQuery>(DEFAULT);
   const [target, setTarget] = useState('');
   const [query, setQuery] = useState<AuditQuery & { target?: string }>(DEFAULT);
@@ -175,7 +173,6 @@ export function AuditLogPage() {
 
           <TFKeys
             keys={[
-              { label: '설정값 관리', fkey: 'F5', onClick: () => navigate('/bank/ops/settings') },
               {
                 label: '엑셀 저장',
                 fkey: 'F9',
