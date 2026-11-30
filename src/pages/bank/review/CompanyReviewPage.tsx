@@ -21,11 +21,10 @@ import { useAsync } from '../../../lib/useAsync';
 import { useFKeys } from '../../../lib/useFKeys';
 import { GRADE_TONE } from './review-format';
 
-type FlagKey = 'overdue' | 'taxArrears' | 'closed' | 'bankruptcy';
+type FlagKey = 'overdue' | 'taxArrears' | 'bankruptcy';
 const FLAGS: [FlagKey, string][] = [
   ['overdue', '현재 연체'],
   ['taxArrears', '세금 체납'],
-  ['closed', '휴·폐업'],
   ['bankruptcy', '부도·회생'],
 ];
 
@@ -148,7 +147,7 @@ export function CompanyReviewPage() {
             <tbody>
               {list.length === 0 && (
                 <tr className="tt-empty">
-                  <td colSpan={12}>조건에 맞는 기업이 없습니다.</td>
+                  <td colSpan={11}>조건에 맞는 기업이 없습니다.</td>
                 </tr>
               )}
               {list.map((c, i) => (
@@ -252,11 +251,11 @@ function EditWindow({
 }) {
   const [years, setYears] = useState(String(c.years));
   const [revenue, setRevenue] = useState(String(Math.round(c.revenue / 1e8)));
-  const [debt, setDebt] = useState(String(c.debtRatio));
+  const [debt, setDebt] = useState(String(Math.round(c.totalDebt / 1e8)));
+  const [equity, setEquity] = useState(String(Math.round(c.totalEquity / 1e8)));
   const [flags, setFlags] = useState<Record<FlagKey, boolean>>({
     overdue: c.overdue,
     taxArrears: c.taxArrears,
-    closed: c.closed,
     bankruptcy: c.bankruptcy,
   });
   const [reason, setReason] = useState('');
@@ -265,12 +264,14 @@ function EditWindow({
 
   const save = async () => {
     if (busy) return;
-    const nums = [years, revenue, debt].map(Number);
-    if (
-      [years, revenue, debt].some((v) => v.trim() === '') ||
-      nums.some((n) => !Number.isFinite(n) || n < 0)
-    ) {
-      setErr('업력, 매출, 부채비율은 0 이상의 숫자로 입력해 주세요.');
+    const inputs = [years, revenue, debt, equity];
+    const nums = inputs.map(Number);
+    if (inputs.some((v) => v.trim() === '') || nums.some((n) => !Number.isFinite(n) || n < 0)) {
+      setErr('업력, 매출, 부채총계, 자본총계는 0 이상의 숫자로 입력해 주세요.');
+      return;
+    }
+    if (nums[3] <= 0) {
+      setErr('자본총계는 0보다 커야 부채비율을 계산할 수 있습니다.');
       return;
     }
     if (!reason.trim()) {
@@ -283,7 +284,13 @@ function EditWindow({
       onSaved(
         await updateCompanyReview(
           c.id,
-          { years: nums[0], revenue: Math.round(nums[1] * 1e8), debtRatio: nums[2], ...flags },
+          {
+            years: nums[0],
+            revenue: Math.round(nums[1] * 1e8),
+            totalDebt: Math.round(nums[2] * 1e8),
+            totalEquity: Math.round(nums[3] * 1e8),
+            ...flags,
+          },
           reason,
         ),
       );
@@ -361,7 +368,10 @@ function EditWindow({
               { label: '업력', req: true, value: num(years, setYears, '년', '업력') },
               { label: '매출', req: true, value: num(revenue, setRevenue, '억원', '매출') },
             ],
-            [{ label: '부채비율', req: true, value: num(debt, setDebt, '%', '부채비율') }],
+            [
+              { label: '부채총계', req: true, value: num(debt, setDebt, '억원', '부채총계') },
+              { label: '자본총계', req: true, value: num(equity, setEquity, '억원', '자본총계') },
+            ],
           ]}
         />
         <TSection title="위험 플래그" />

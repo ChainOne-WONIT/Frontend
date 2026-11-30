@@ -443,7 +443,11 @@ export interface CompanyReviewInfo {
   years: number;
   /** 매출 (원) */
   revenue: number;
-  /** 부채비율 (%) */
+  /** 부채총계 (원) */
+  totalDebt: number;
+  /** 자본총계 (원) */
+  totalEquity: number;
+  /** 부채비율 (%) = 부채총계 ÷ 자본총계 × 100. 서버가 계산합니다. */
   debtRatio: number;
   pd: number;
   overdue: boolean;
@@ -455,7 +459,14 @@ export interface CompanyReviewInfo {
 export type CompanyReviewPatch = Partial<
   Pick<
     CompanyReviewInfo,
-    'years' | 'revenue' | 'debtRatio' | 'overdue' | 'taxArrears' | 'closed' | 'bankruptcy'
+    | 'years'
+    | 'revenue'
+    | 'totalDebt'
+    | 'totalEquity'
+    | 'overdue'
+    | 'taxArrears'
+    | 'closed'
+    | 'bankruptcy'
   >
 >;
 

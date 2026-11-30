@@ -107,6 +107,8 @@ const companies: CompanyReviewInfo[] = [
     grade: '안정',
     years: 28,
     revenue: 164_000_000_000,
+    totalDebt: 115_000_000_000,
+    totalEquity: 50_000_000_000,
     debtRatio: 230,
     pd: 1.2,
     overdue: false,
@@ -120,6 +122,8 @@ const companies: CompanyReviewInfo[] = [
     grade: '안정',
     years: 14,
     revenue: 12_000_000_000,
+    totalDebt: 8_000_000_000,
+    totalEquity: 5_000_000_000,
     debtRatio: 160,
     pd: 2.1,
     overdue: false,
@@ -133,6 +137,8 @@ const companies: CompanyReviewInfo[] = [
     grade: '관찰',
     years: 7,
     revenue: 3_800_000_000,
+    totalDebt: 2_100_000_000,
+    totalEquity: 1_000_000_000,
     debtRatio: 210,
     pd: 5.3,
     overdue: false,
@@ -146,6 +152,8 @@ const companies: CompanyReviewInfo[] = [
     grade: '제외',
     years: 3,
     revenue: 900_000_000,
+    totalDebt: 1_700_000_000,
+    totalEquity: 500_000_000,
     debtRatio: 340,
     pd: 9.4,
     overdue: false,
@@ -159,6 +167,8 @@ const companies: CompanyReviewInfo[] = [
     grade: '안정',
     years: 11,
     revenue: 6_400_000_000,
+    totalDebt: 4_500_000_000,
+    totalEquity: 2_500_000_000,
     debtRatio: 180,
     pd: 3.1,
     overdue: false,
@@ -574,7 +584,8 @@ export function mockCompanyReviewLogs(
 const FIELD_LABEL: Record<keyof CompanyReviewPatch, string> = {
   years: '업력',
   revenue: '매출',
-  debtRatio: '부채비율',
+  totalDebt: '부채총계',
+  totalEquity: '자본총계',
   overdue: '현재 연체',
   taxArrears: '세금 체납',
   closed: '휴·폐업',
@@ -583,7 +594,6 @@ const FIELD_LABEL: Record<keyof CompanyReviewPatch, string> = {
 
 function show(key: keyof CompanyReviewPatch, v: number | boolean) {
   if (typeof v === 'boolean') return v ? '있음' : '없음';
-  if (key === 'debtRatio') return `${v}%`;
   if (key === 'years') return `${v}년`;
   return `${Math.round(v / 1e8).toLocaleString()}억`;
 }
@@ -596,6 +606,8 @@ export function mockUpdateCompanyReview(
   const c = companies.find((x) => x.id === id);
   const why = reason?.trim() ? ` (사유: ${reason.trim()})` : '';
   if (!c) return Promise.reject(new ApiError('기업을 찾을 수 없습니다.', 404, 'NOT_FOUND'));
+  if (patch.totalEquity !== undefined && patch.totalEquity <= 0)
+    return Promise.reject(new ApiError('자본총계는 0보다 커야 합니다.', 400, 'INVALID_EQUITY'));
   const changes: string[] = [];
   const oldDebt = c.debtRatio;
   for (const k of Object.keys(patch) as (keyof CompanyReviewPatch)[]) {
@@ -605,6 +617,9 @@ export function mockUpdateCompanyReview(
     (c as unknown as Record<string, unknown>)[k] = v;
   }
   if (changes.length) {
+    // 부채비율은 부채총계 ÷ 자본총계로 다시 계산합니다.
+    c.debtRatio = Math.round((c.totalDebt / c.totalEquity) * 100);
+    if (c.debtRatio !== oldDebt) changes.push(`부채비율 ${oldDebt}% → ${c.debtRatio}%`);
     // 데모: 부채비율이 바뀌면 그만큼 부실확률도 조금 움직입니다 (100%p당 0.5%p).
     if (c.debtRatio !== oldDebt) {
       c.pd = Math.max(0.5, Math.round((c.pd + (c.debtRatio - oldDebt) / 200) * 10) / 10);
