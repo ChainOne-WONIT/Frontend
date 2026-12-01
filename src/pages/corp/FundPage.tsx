@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getFund, increaseLoan, requestLoan } from '../../api/corp';
 import type { FundOverview, LimitStatus } from '../../api/types';
@@ -47,12 +47,21 @@ export function FundPage({ view }: { view: FundView }) {
   const [query, setQuery] = useState('');
   const [increasing, setIncreasing] = useState('');
 
+  // 신청·추가 실행 완료 알림은 3초 동안만 보여 주고 지웁니다.
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(() => setMsg(''), 3000);
+    return () => clearTimeout(t);
+  }, [msg]);
+
   if (loading && !data) return <Loading />;
   if (error || !data)
     return <ErrorBox error={error ?? new Error('데이터가 없습니다.')} onRetry={reload} />;
 
   const applying = data.applicable.find((a) => a.orderId === busy);
   const increasingLoan = data.loans.find((l) => l.id === increasing);
+  // 상환 완료를 뺀, 지금 진행 중인 대출 (합계는 현재 대출 금액 기준)
+  const activeLoans = data.loans.filter((l) => l.status !== 'REPAID');
   const q = query.trim().replace(/\s/g, '').toLowerCase();
   const shown = q
     ? data.applicable.filter((a) => a.counterpartyName.replace(/\s/g, '').toLowerCase().includes(q))
@@ -68,7 +77,12 @@ export function FundPage({ view }: { view: FundView }) {
   return (
     <>
       <PageHead title={VIEW_HEAD[view].title} sub={VIEW_HEAD[view].sub} />
-      {msg && <Note tone="ok">{msg}</Note>}
+      {/* 화면 위에 떠 있다가 사라지는 알림: 표 등 아래 내용의 자리를 밀어내지 않습니다. */}
+      {msg && (
+        <div className="corp-toast" role="status" key={msg}>
+          <Note tone="ok">{msg}</Note>
+        </div>
+      )}
 
       {view === 'limits' && (
         <div className="grid-side">
@@ -233,7 +247,17 @@ export function FundPage({ view }: { view: FundView }) {
       )}
 
       {view === 'loans' && (
-        <Card title="대출 현황">
+        <Card
+          title="대출 현황"
+          right={
+            <span className="muted" style={{ fontSize: 15 }}>
+              진행 중인 대출 {activeLoans.length}건 · 합계{' '}
+              <b className="num" style={{ color: 'var(--blue)', fontSize: 22, marginLeft: 4 }}>
+                {won(activeLoans.reduce((sum, l) => sum + l.amount, 0))}
+              </b>
+            </span>
+          }
+        >
           <table className="table">
             <thead>
               <tr>
