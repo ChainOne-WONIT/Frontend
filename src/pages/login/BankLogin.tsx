@@ -157,8 +157,7 @@ export function BankLogin({ onCorp }: { onCorp: () => void }) {
         </div>
       ) : (
         <div className="login__links">
-          <span className="small muted">비밀번호 5회 오류 시 계정이 잠깁니다.</span>
-          <span className="small muted">계정 발급 문의: 디지털전략부</span>
+          <span className="small muted login__links-right">계정 발급 문의: 디지털전략부</span>
         </div>
       )}
 

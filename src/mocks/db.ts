@@ -59,7 +59,7 @@ export function mockLoginCorp(loginId: string, password: string): Promise<LoginR
     return Promise.reject(
       new ApiError(
         left > 0
-          ? `아이디 또는 비밀번호가 맞지 않습니다. (${failCount[id]}/5회, ${left}회 더 틀리면 계정이 잠깁니다)`
+          ? '아이디 또는 비밀번호가 맞지 않습니다.'
           : '비밀번호를 5회 잘못 입력해 계정이 잠겼습니다. 은행 담당자에게 문의해 주세요.',
         401,
         left > 0 ? 'INVALID_CREDENTIALS' : 'LOCKED',

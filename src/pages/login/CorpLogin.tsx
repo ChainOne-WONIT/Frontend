@@ -82,7 +82,6 @@ export function CorpLogin() {
       </form>
 
       <div className="login__links">
-        <span className="small muted">비밀번호 5회 오류 시 계정이 잠깁니다.</span>
         <span className="login__links-right">
           <Link to="/signup" className="link-strong">
             협력사 회원가입

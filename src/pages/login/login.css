@@ -78,6 +78,7 @@
   align-items: center;
 }
 .login__links-right {
+  margin-left: auto;
   display: flex;
   gap: 16px;
 }
