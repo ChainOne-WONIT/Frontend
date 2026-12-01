@@ -208,6 +208,7 @@ function order(
       : '한성모터스(주) 화성 1공장',
     payDueDate: addDays(dueDate, 50),
     account: received ? ACCOUNT : '우리은행 1005-402-221100',
+    deliveredQuantity: 0, // 납품 등록 이후 단계는 toDetail에서 전량으로 채웁니다.
     deliveredAt: reached >= 2 ? history[2]?.date : undefined,
     receivedAt: reached >= 3 ? history[3]?.date : undefined,
     paidAt: reached >= 4 ? history[4]?.date : undefined,
@@ -355,12 +356,30 @@ function todoOf(o: OrderDetail): string | undefined {
   return { PENDING: '수락', ACCEPTED: '납품 등록', PAID: '입금 확인' }[o.status as string];
 }
 
+/** 이 발주로 빌릴 수 있는 최대 금액: 발주금액의 80%와 거래 상대별 한도 잔액 중 작은 금액 */
+function loanCap(o: MockOrder): number {
+  const max = o.amount * 0.8;
+  return Math.min(max, o.limitBalance ?? max);
+}
+
+/** 수락된 뒤 대금을 받기 전까지(수락·납품 등록·수령 확인) 신청·추가 실행할 수 있습니다. */
+const LOAN_OPEN: OrderStatus[] = ['ACCEPTED', 'DELIVERED', 'RECEIVED'];
+
+/** 이미 실행한 대출에 대출 가능 금액이 남아 있어 추가로 실행할 수 있는지 */
+function canIncreaseLoan(o: MockOrder): boolean {
+  return (
+    !!o.loan &&
+    o.loan.status === 'EXECUTED' &&
+    LOAN_OPEN.includes(o.status) &&
+    o.loan.amount < loanCap(o)
+  );
+}
+
 function availableLoan(o: MockOrder): OrderDetail['loanAvailable'] {
   if (o.direction !== 'received' || o.loan) return null;
-  // 수락된 뒤 대금을 받기 전까지(수락·납품 등록·수령 확인) 신청할 수 있습니다.
-  if (!['ACCEPTED', 'DELIVERED', 'RECEIVED'].includes(o.status)) return null;
+  if (!LOAN_OPEN.includes(o.status)) return null;
   const max = o.amount * 0.8;
-  const amount = Math.min(max, o.limitBalance ?? max);
+  const amount = loanCap(o);
   return {
     amount,
     reason:
@@ -386,7 +405,14 @@ function toSummary(o: MockOrder): OrderSummary {
 function toDetail(o: MockOrder): OrderDetail {
   const { limitBalance: _lb, ...rest } = o;
   void _lb;
-  return { ...rest, todo: todoOf(o), loanAvailable: availableLoan(o) };
+  const full = !['PENDING', 'ACCEPTED', 'REJECTED', 'CANCELED'].includes(o.status);
+  return {
+    ...rest,
+    deliveredQuantity: full ? o.quantity : o.deliveredQuantity,
+    loan: o.loan && { ...o.loan, maxAmount: loanCap(o), canIncrease: canIncreaseLoan(o) },
+    todo: todoOf(o),
+    loanAvailable: availableLoan(o),
+  };
 }
 
 export function mockOrders(direction?: OrderDirection) {
@@ -410,11 +436,13 @@ export function mockOrderAction(id: string, action: OrderAction): Promise<OrderD
     deliver: [
       'received',
       'ACCEPTED',
-      () => (
-        (o.status = 'DELIVERED'),
-        (o.deliveredAt = d),
-        push(`납품 등록 (${o.quantity.toLocaleString()}${o.unit})`)
-      ),
+      () => {
+        const rest = o.quantity - o.deliveredQuantity;
+        o.deliveredQuantity = o.quantity;
+        o.status = 'DELIVERED';
+        o.deliveredAt = d;
+        push(`납품 등록 (${rest.toLocaleString()}${o.unit} · 전량 납품)`);
+      },
     ],
     confirmPayment: [
       'received',
@@ -445,14 +473,77 @@ export function mockOrderAction(id: string, action: OrderAction): Promise<OrderD
   return mockDelay(toDetail(o));
 }
 
-export function mockRequestLoan(orderId: string) {
+/** 생산자금 추가 실행: 이미 실행한 대출에 대출 가능 금액의 남은 만큼까지 더 빌립니다. */
+export function mockIncreaseLoan(loanId: string, amount: number): Promise<OrderDetail> {
+  const o = orders.find((x) => x.loan?.id === loanId);
+  if (!o || !canIncreaseLoan(o))
+    return Promise.reject(new ApiError('지금은 추가 실행할 수 없습니다.', 409, 'NOT_ELIGIBLE'));
+  const rest = loanCap(o) - o.loan!.amount;
+  if (!(amount > 0) || amount > rest)
+    return Promise.reject(
+      new ApiError(
+        '추가 실행 금액은 남은 대출 가능 금액 안에서 입력해 주세요.',
+        400,
+        'INVALID_AMOUNT',
+      ),
+    );
+  o.loan!.amount += amount;
+  o.history.push({
+    date: today(),
+    action: `생산자금 추가 실행 (${o.loan!.id} · ${(amount / 1e4).toLocaleString()}만 원)`,
+    actor: '우리은행',
+  });
+  return mockDelay(toDetail(o));
+}
+
+/** 납품 등록: 남은 수량 안에서 나눠 등록. 다 채우면 DELIVERED로 넘어갑니다. */
+export function mockDeliverOrder(id: string, quantity: number): Promise<OrderDetail> {
+  const o = orders.find((x) => x.id === id);
+  if (!o) return Promise.reject(new ApiError('발주를 찾을 수 없습니다.', 404, 'NOT_FOUND'));
+  if (o.direction !== 'received' || o.status !== 'ACCEPTED')
+    return Promise.reject(
+      new ApiError('지금 상태에서는 처리할 수 없습니다.', 409, 'INVALID_STATE'),
+    );
+  const remaining = o.quantity - o.deliveredQuantity;
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > remaining)
+    return Promise.reject(
+      new ApiError(
+        `납품 수량은 남은 수량(${remaining.toLocaleString()}${o.unit}) 안에서 입력해 주세요.`,
+        400,
+        'INVALID_QUANTITY',
+      ),
+    );
+  const d = today();
+  o.deliveredQuantity += quantity;
+  const done = o.deliveredQuantity === o.quantity;
+  if (done) {
+    o.status = 'DELIVERED';
+    o.deliveredAt = d;
+  }
+  o.history.push({
+    date: d,
+    action: `납품 등록 (${quantity.toLocaleString()}${o.unit} · ${
+      done
+        ? '전량 납품'
+        : `누적 ${o.deliveredQuantity.toLocaleString()}/${o.quantity.toLocaleString()}${o.unit}`
+    })`,
+    actor: ME.name,
+  });
+  return mockDelay(toDetail(o));
+}
+
+export function mockRequestLoan(orderId: string, amount: number) {
   const o = orders.find((x) => x.id === orderId);
   const avail = o && availableLoan(o);
   if (!o || !avail)
     return Promise.reject(new ApiError('지금은 신청할 수 없습니다.', 409, 'NOT_ELIGIBLE'));
+  if (!(amount > 0) || amount > avail.amount)
+    return Promise.reject(
+      new ApiError('신청 금액은 신청 가능 금액 안에서 입력해 주세요.', 400, 'INVALID_AMOUNT'),
+    );
   o.loan = {
     id: 'LN-' + (16 + orders.filter((x) => x.loan).length),
-    amount: avail.amount,
+    amount,
     status: 'EXECUTED',
     executedAt: today(),
     dueDate: addDays(o.dueDate, 60),
@@ -643,6 +734,7 @@ export function mockFund(): Promise<FundOverview> {
         counterpartyName: '대한오토(주)',
         status: 'APPROVED',
         amount: 2_200_000_000,
+        approvedRate: 80,
         used: 1_360_000_000,
         expireAt: '2027-10-30',
       },
@@ -651,6 +743,7 @@ export function mockFund(): Promise<FundOverview> {
         counterpartyName: '미래모빌리티(주)',
         status: 'APPROVED',
         amount: 800_000_000,
+        approvedRate: 70,
         used: 400_000_000,
         expireAt: '2027-08-14',
       },
@@ -672,8 +765,9 @@ export function mockFund(): Promise<FundOverview> {
         { text: '업력 28년, 연체 없이 거래를 이어 오고 있습니다.', kind: 'good' },
       ],
     },
+    // 신청 목록: "수락 및 납품 등록" 단계(ACCEPTED·DELIVERED)이면서 아직 생산자금을 한 번도 신청하지 않은 발주만
     applicable: received
-      .filter((o) => !['COMPLETED', 'REJECTED'].includes(o.status))
+      .filter((o) => ['ACCEPTED', 'DELIVERED'].includes(o.status) && !o.loan)
       .map((o) => {
         const av = availableLoan(o);
         return {
@@ -692,11 +786,17 @@ export function mockFund(): Promise<FundOverview> {
       }),
     loans: received
       .filter((o) => o.loan)
-      .map((o) => ({
-        ...o.loan!,
-        orderLabel: `${o.id} · ${o.item} · ${o.counterpartyName}`,
-        requestedAt: o.loan!.executedAt ?? '',
-      })),
+      .map((o) => {
+        const maxAmount = loanCap(o);
+        return {
+          ...o.loan!,
+          orderId: o.id,
+          orderLabel: `${o.id} · ${o.item} · ${o.counterpartyName}`,
+          requestedAt: o.loan!.executedAt ?? '',
+          maxAmount,
+          canIncrease: canIncreaseLoan(o),
+        };
+      }),
   });
 }
 

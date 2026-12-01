@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { getFund, requestLoan } from '../../api/corp';
+import { getFund, increaseLoan, requestLoan } from '../../api/corp';
 import type { FundOverview, LimitStatus } from '../../api/types';
 import { Icon } from '../../components/Icon';
 import { RiskGauge } from '../../components/RiskGauge';
-import { Card, ErrorBox, Loading, Note, Pill, StatusPill } from '../../components/ui';
+import { Card, ErrorBox, Loading, Note, Pill } from '../../components/ui';
 import { PageHead } from '../../layouts/CorpLayout';
 import { won, type PillTone } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
+import { LoanApplyModal } from './LoanApplyModal';
 
 const LIMIT_LABEL: Record<LimitStatus, [string, PillTone]> = {
   APPROVED: ['승인', 'ok'],
@@ -43,23 +44,25 @@ export function FundPage({ view }: { view: FundView }) {
   const { data, error, loading, reload } = useAsync(getFund, []);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
+  const [query, setQuery] = useState('');
+  const [increasing, setIncreasing] = useState('');
 
   if (loading && !data) return <Loading />;
   if (error || !data)
     return <ErrorBox error={error ?? new Error('데이터가 없습니다.')} onRetry={reload} />;
 
-  const apply = async (orderId: string) => {
-    setBusy(orderId);
+  const applying = data.applicable.find((a) => a.orderId === busy);
+  const increasingLoan = data.loans.find((l) => l.id === increasing);
+  const q = query.trim().replace(/\s/g, '').toLowerCase();
+  const shown = q
+    ? data.applicable.filter((a) => a.counterpartyName.replace(/\s/g, '').toLowerCase().includes(q))
+    : data.applicable;
+
+  const apply = async (orderId: string, amount: number) => {
     setMsg('');
-    try {
-      const o = await requestLoan(orderId);
-      setMsg(`${o.loan?.id} 생산자금 ${won(o.loan?.amount)}이 실행되었습니다.`);
-      reload();
-    } catch (e) {
-      setMsg((e as Error).message);
-    } finally {
-      setBusy('');
-    }
+    const o = await requestLoan(orderId, amount);
+    setMsg(`${o.loan?.id} 생산자금 ${won(o.loan?.amount)}이 실행되었습니다.`);
+    reload();
   };
 
   return (
@@ -83,8 +86,18 @@ export function FundPage({ view }: { view: FundView }) {
                       {l.status === 'APPROVED' ? (
                         <>
                           <div className="list__sub">
-                            {won(l.amount)} · 사용 {won(l.used)} · 잔액{' '}
-                            <b>{won((l.amount ?? 0) - (l.used ?? 0))}</b> · 보증 만료 {l.expireAt}
+                            신보 승인 한도 <b>{won(l.amount)}</b>
+                            {l.approvedRate != null && (
+                              <>
+                                {' '}
+                                · 승인 비율 발주금액의{' '}
+                                <b style={{ color: 'var(--blue)' }}>{l.approvedRate}%</b> (최대 80%)
+                              </>
+                            )}
+                          </div>
+                          <div className="list__sub">
+                            사용 {won(l.used)} · 잔액 <b>{won((l.amount ?? 0) - (l.used ?? 0))}</b>{' '}
+                            · 보증 만료 {l.expireAt}
                           </div>
                           <div className="bar" style={{ marginTop: 8 }}>
                             <i
@@ -147,10 +160,31 @@ export function FundPage({ view }: { view: FundView }) {
       {view === 'apply' && (
         <Card
           title="생산자금 신청"
-          right={<span className="small muted">진행 중인 받은 발주</span>}
+          right={
+            <span className="small muted">
+              수락 및 납품 등록 단계에서 아직 신청하지 않은 받은 발주
+            </span>
+          }
         >
+          <label className="search-input" style={{ marginBottom: 12 }}>
+            <Icon name="search" size={18} />
+            <span className="sr-only">보낸 기업 검색</span>
+            <input
+              className="input"
+              placeholder="보낸 기업 이름으로 검색"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          {shown.length === 0 && (
+            <p className="empty">
+              {data.applicable.length === 0
+                ? '지금 생산자금을 신청할 수 있는 발주가 없습니다.'
+                : '검색어와 맞는 기업이 없습니다.'}
+            </p>
+          )}
           <ul className="list">
-            {data.applicable.map((a) => (
+            {shown.map((a) => (
               <li key={a.orderId} className="list__item">
                 <div className="list__main">
                   <div className="list__title">
@@ -158,7 +192,6 @@ export function FundPage({ view }: { view: FundView }) {
                   </div>
                   <div className="list__sub">발주금액 {won(a.amount)}</div>
                 </div>
-                <StatusPill status={a.status} />
                 {a.availableAmount ? (
                   <>
                     <span className="small muted">신청 가능 금액</span>
@@ -168,8 +201,7 @@ export function FundPage({ view }: { view: FundView }) {
                     <button
                       type="button"
                       className="btn btn--primary btn--sm"
-                      disabled={busy === a.orderId}
-                      onClick={() => apply(a.orderId)}
+                      onClick={() => setBusy(a.orderId)}
                     >
                       신청
                     </button>
@@ -189,6 +221,14 @@ export function FundPage({ view }: { view: FundView }) {
               </li>
             ))}
           </ul>
+          {applying?.availableAmount && (
+            <LoanApplyModal
+              orderLabel={`${applying.orderId} · ${applying.item} · ${applying.counterpartyName}`}
+              maxAmount={applying.availableAmount}
+              onClose={() => setBusy('')}
+              onSubmit={(amount) => apply(applying.orderId, amount)}
+            />
+          )}
         </Card>
       )}
 
@@ -199,31 +239,70 @@ export function FundPage({ view }: { view: FundView }) {
               <tr>
                 <th style={{ width: 100 }}>대출번호</th>
                 <th>근거 발주</th>
-                <th style={{ width: 150 }}>금액</th>
-                <th style={{ width: 150 }}>실행일</th>
-                <th style={{ width: 130 }}>만기 · 상환</th>
+                <th style={{ width: 140 }}>대출 가능 금액</th>
+                <th style={{ width: 140 }}>현재 대출 금액</th>
+                <th style={{ width: 120 }}>실행일</th>
+                <th style={{ width: 120 }}>만기 · 상환</th>
                 <th style={{ width: 110 }}>상태</th>
               </tr>
             </thead>
             <tbody>
               {data.loans.map((l) => (
-                <tr key={l.id}>
+                <tr
+                  key={l.id}
+                  className="is-link"
+                  onClick={() => navigate(`/corp/orders/${l.orderId}`)}
+                >
                   <td>
                     <b>{l.id}</b>
                   </td>
                   <td>{l.orderLabel}</td>
-                  <td className="num">{won(l.amount)}</td>
+                  <td className="num">{won(l.maxAmount)}</td>
+                  <td className="num">
+                    <b>{won(l.amount)}</b>
+                  </td>
                   <td className="num">{l.executedAt}</td>
                   <td className="num">{l.status === 'REPAID' ? l.repaidAt : l.dueDate}</td>
                   <td>
-                    <Pill tone={l.status === 'REPAID' ? 'ok' : 'default'}>
-                      {l.status === 'REPAID' ? '상환 완료' : '실행'}
-                    </Pill>
+                    {l.status === 'REPAID' ? (
+                      <Pill tone="ok">상환 완료</Pill>
+                    ) : l.canIncrease ? (
+                      <button
+                        type="button"
+                        className="btn btn--primary btn--sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIncreasing(l.id);
+                        }}
+                      >
+                        추가 실행
+                      </button>
+                    ) : l.amount >= l.maxAmount ? (
+                      <Pill tone="default">실행 완료</Pill>
+                    ) : (
+                      <Pill tone="default">실행</Pill>
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {increasingLoan && (
+            <LoanApplyModal
+              orderLabel={`${increasingLoan.id} · ${increasingLoan.orderLabel}`}
+              maxAmount={increasingLoan.maxAmount - increasingLoan.amount}
+              increase={{ limit: increasingLoan.maxAmount, current: increasingLoan.amount }}
+              onClose={() => setIncreasing('')}
+              onSubmit={async (amount) => {
+                setMsg('');
+                const o = await increaseLoan(increasingLoan.id, amount);
+                setMsg(
+                  `${increasingLoan.id} 생산자금 ${won(amount)}이 추가 실행되었습니다. 현재 대출 금액 ${won(o.loan?.amount)}`,
+                );
+                reload();
+              }}
+            />
+          )}
         </Card>
       )}
     </>

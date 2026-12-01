@@ -119,6 +119,10 @@ export interface OrderLoan {
   executedAt?: string;
   dueDate?: string;
   repaidAt?: string;
+  /** 기업 발주 상세에서: 이 발주로 빌릴 수 있는 최대 금액 */
+  maxAmount?: number;
+  /** 기업 발주 상세에서: 대출 가능 금액이 남아 추가 실행할 수 있음 */
+  canIncrease?: boolean;
 }
 
 export interface OrderDetail extends OrderSummary {
@@ -130,6 +134,9 @@ export interface OrderDetail extends OrderSummary {
   payDueDate: string;
   /** 받는 기업이 지정한 대금 수령 계좌 */
   account?: string;
+  /** 지금까지 납품 등록한 수량 (나눠서 납품할 수 있음). 다 채우면 DELIVERED */
+  deliveredQuantity: number;
+  /** 마지막 납품(전량 납품)을 마친 날 */
   deliveredAt?: string;
   receivedAt?: string;
   paidAt?: string;
@@ -225,7 +232,10 @@ export interface CounterpartyLimit {
   counterpartyId: string;
   counterpartyName: string;
   status: LimitStatus;
+  /** 신보가 승인한 한도 금액 */
   amount?: number;
+  /** 신보가 승인한 건별 대출 비율 (발주금액 대비 %, 최대 80) */
+  approvedRate?: number;
   used?: number;
   expireAt?: string;
   appliedAt?: string;
@@ -242,6 +252,7 @@ export interface FundOverview {
     /** 판정 근거 문장. warn = 위험을 높인 항목, good = 위험을 낮춘 항목 */
     reasons: { text: string; kind: 'warn' | 'good' }[];
   };
+  /** 생산자금 신청 목록: 수락 및 납품 등록 단계(ACCEPTED·DELIVERED)이고 아직 대출을 신청하지 않은 받은 발주 */
   applicable: {
     orderId: string;
     item: string;
@@ -251,7 +262,15 @@ export interface FundOverview {
     availableAmount?: number;
     blockedReason?: string;
   }[];
-  loans: (OrderLoan & { orderLabel: string; requestedAt: string })[];
+  loans: (OrderLoan & {
+    orderId: string;
+    orderLabel: string;
+    requestedAt: string;
+    /** 이 발주로 빌릴 수 있는 최대 금액 (발주금액 80%와 거래 상대별 한도 잔액 중 작은 금액) */
+    maxAmount: number;
+    /** 현재 대출 금액이 대출 가능 금액보다 적고, 아직 대금을 받기 전이라 추가 실행할 수 있음 */
+    canIncrease: boolean;
+  })[];
 }
 
 // ---------- 경보 ----------

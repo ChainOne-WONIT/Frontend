@@ -359,6 +359,23 @@
   color: var(--amber);
   white-space: nowrap;
 }
+/* 돋보기 아이콘이 붙은 검색 입력 */
+.search-input {
+  position: relative;
+  display: block;
+}
+.search-input > svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  color: var(--sub);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.search-input .input {
+  padding-left: 42px;
+}
+
 .bar {
   height: 8px;
   border-radius: 4px;

@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { getAlerts } from '../../api/corp';
 import type { AlertStage } from '../../api/types';
+import { Icon } from '../../components/Icon';
 import { Card, ErrorBox, Loading, Note, Pill } from '../../components/ui';
 import { PageHead } from '../../layouts/CorpLayout';
 import type { PillTone } from '../../lib/format';
@@ -29,6 +31,33 @@ const VIEW_HEAD: Record<AlertsView, { title: string; sub: string }> = {
 /** 거래처 경보: 상단 메뉴의 하위 메뉴마다 한 화면 (현재 경보 · 해제된 경보). 두 화면 모두 위에 단계 기준을 둡니다. */
 export function AlertsPage({ view }: { view: AlertsView }) {
   const { data, error, loading, reload } = useAsync(getAlerts, []);
+  // 현재 경보 · 해제된 경보 화면마다 검색어를 따로 둡니다.
+  const [queries, setQueries] = useState<Record<AlertsView, string>>({
+    current: '',
+    resolved: '',
+  });
+  const query = queries[view];
+  const setQuery = (v: string) => setQueries((s) => ({ ...s, [view]: v }));
+
+  // 거래처 이름이나 근거로 찾습니다. 띄어쓰기와 대소문자는 무시합니다.
+  const q = query.trim().replace(/\s/g, '').toLowerCase();
+  const hit = (a: { companyName: string; reasons: string[] }) =>
+    !q || [a.companyName, ...a.reasons].some((t) => t.replace(/\s/g, '').toLowerCase().includes(q));
+  const current = data?.current.filter(hit) ?? [];
+  const resolved = data?.resolved.filter(hit) ?? [];
+
+  const search = (
+    <label className="search-input" style={{ marginBottom: 12 }}>
+      <Icon name="search" size={18} />
+      <span className="sr-only">경보 검색</span>
+      <input
+        className="input"
+        placeholder="거래처 이름이나 근거로 검색"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+    </label>
+  );
 
   return (
     <>
@@ -53,11 +82,14 @@ export function AlertsPage({ view }: { view: AlertsView }) {
               title="현재 경보"
               right={<Pill tone={data.current.length ? 'bad' : 'ok'}>{data.current.length}곳</Pill>}
             >
+              {data.current.length > 0 && search}
               {data.current.length === 0 ? (
                 <p className="empty">직접 거래처에 생긴 경보가 없습니다.</p>
+              ) : current.length === 0 ? (
+                <p className="empty">검색어와 맞는 경보가 없습니다.</p>
               ) : (
                 <ul className="list">
-                  {data.current.map((a) => (
+                  {current.map((a) => (
                     <li key={a.companyName} className="list__item">
                       <div className="list__main">
                         <div className="list__title">
@@ -76,11 +108,14 @@ export function AlertsPage({ view }: { view: AlertsView }) {
           )}
           {view === 'resolved' && (
             <Card title="해제된 경보" right={<Pill tone="ok">{data.resolved.length}곳</Pill>}>
+              {data.resolved.length > 0 && search}
               {data.resolved.length === 0 ? (
                 <p className="empty">최근에 해제된 경보가 없습니다.</p>
+              ) : resolved.length === 0 ? (
+                <p className="empty">검색어와 맞는 경보가 없습니다.</p>
               ) : (
                 <ul className="list">
-                  {data.resolved.map((a) => (
+                  {resolved.map((a) => (
                     <li key={a.companyName} className="list__item">
                       <div className="list__main">
                         <div className="list__title">{a.companyName}</div>

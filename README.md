@@ -122,7 +122,7 @@ npm run dev            # http://localhost:5173
 | POST   | `/api/orders`                                               | 발주 등록                                                                                                                       |
 | POST   | `/api/orders/{id}/accept`                                   | 수락 (받는 기업)                                                                                                                |
 | POST   | `/api/orders/{id}/reject`                                   | 반려 (받는 기업)                                                                                                                |
-| POST   | `/api/orders/{id}/deliver`                                  | 납품 등록 (받는 기업)                                                                                                           |
+| POST   | `/api/orders/{id}/deliver`                                  | 납품 등록 (받는 기업) `{ quantity }` — 남은 수량 안에서 나눠 등록, 다 채우면 수령 확인 단계로                                   |
 | POST   | `/api/orders/{id}/payment/confirm`                          | 받았음 (받는 기업)                                                                                                              |
 | POST   | `/api/orders/{id}/payment/unpaid`                           | 받지 못함 (받는 기업)                                                                                                           |
 | POST   | `/api/orders/{id}/cancel`                                   | 발주 취소 (낸 기업)                                                                                                             |
@@ -131,8 +131,9 @@ npm run dev            # http://localhost:5173
 | GET    | `/api/companies/counterparties`                             | 발주 가능 기업 목록                                                                                                             |
 | GET    | `/api/companies?query=`                                     | 기업 검색 (공개 정보만)                                                                                                         |
 | GET    | `/api/companies/{id}`                                       | 기업 공개 정보 상세                                                                                                             |
+| POST   | `/api/funds/loans/{loanId}/increase`                        | 생산자금 추가 실행 `{ amount }` (남은 대출 가능 금액 이하)                                                                      |
 | GET    | `/api/funds`                                                | 생산자금 현황                                                                                                                   |
-| POST   | `/api/funds/loans`                                          | 생산자금 신청                                                                                                                   |
+| POST   | `/api/funds/loans`                                          | 생산자금 신청 `{ orderId, amount }` (amount는 원 단위, 신청 가능 금액 이하)                                                     |
 | GET    | `/api/alerts`                                               | 거래처 경보                                                                                                                     |
 | GET    | `/api/corp/me`                                              | 내 정보                                                                                                                         |
 | PATCH  | `/api/corp/me/consents/{key}`                               | 선택 동의 변경                                                                                                                  |

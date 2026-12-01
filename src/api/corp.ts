@@ -50,6 +50,15 @@ export function orderAction(id: string, action: OrderAction): Promise<OrderDetai
   return request('POST', `/api/orders/${encodeURIComponent(id)}/${ACTION_PATH[action]}`);
 }
 
+/**
+ * 납품 등록 — POST /api/orders/{id}/deliver { quantity }
+ * 남은 수량 안에서 나눠 등록할 수 있고, 남은 수량을 다 채우면 납품 등록(DELIVERED) 단계로 넘어갑니다.
+ */
+export function deliverOrder(id: string, quantity: number): Promise<OrderDetail> {
+  if (USE_MOCK) return mock.mockDeliverOrder(id, quantity);
+  return request('POST', `/api/orders/${encodeURIComponent(id)}/deliver`, { quantity });
+}
+
 /** 발주 등록 — POST /api/orders */
 export function createOrder(body: CreateOrderRequest): Promise<OrderDetail> {
   if (USE_MOCK) return mock.mockCreateOrder(body);
@@ -68,10 +77,16 @@ export function getFund(): Promise<FundOverview> {
   return request('GET', '/api/funds');
 }
 
-/** 생산자금 신청 — POST /api/funds/loans { orderId } */
-export function requestLoan(orderId: string): Promise<OrderDetail> {
-  if (USE_MOCK) return mock.mockRequestLoan(orderId);
-  return request('POST', '/api/funds/loans', { orderId });
+/** 생산자금 신청 — POST /api/funds/loans { orderId, amount } (amount: 원, 신청 가능 금액 이하) */
+export function requestLoan(orderId: string, amount: number): Promise<OrderDetail> {
+  if (USE_MOCK) return mock.mockRequestLoan(orderId, amount);
+  return request('POST', '/api/funds/loans', { orderId, amount });
+}
+
+/** 생산자금 추가 실행 — POST /api/funds/loans/{loanId}/increase { amount } (amount: 원, 남은 대출 가능 금액 이하) */
+export function increaseLoan(loanId: string, amount: number): Promise<OrderDetail> {
+  if (USE_MOCK) return mock.mockIncreaseLoan(loanId, amount);
+  return request('POST', `/api/funds/loans/${encodeURIComponent(loanId)}/increase`, { amount });
 }
 
 /** 거래처 경보 — GET /api/alerts */

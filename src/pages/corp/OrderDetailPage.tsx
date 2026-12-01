@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { getOrder, orderAction, requestLoan } from '../../api/corp';
+import { deliverOrder, getOrder, increaseLoan, orderAction, requestLoan } from '../../api/corp';
 import type { OrderAction, OrderDetail } from '../../api/types';
 import {
   Card,
@@ -15,6 +15,8 @@ import {
 import { PageHead } from '../../layouts/CorpLayout';
 import { addDaysLabel, won } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
+import { DeliverModal } from './DeliverModal';
+import { LoanApplyModal } from './LoanApplyModal';
 
 const CONFIRM: Partial<Record<OrderAction, string>> = {
   reject: '이 발주를 반려할까요? 반려하면 되돌릴 수 없습니다.',
@@ -28,6 +30,7 @@ export function OrderDetailPage() {
   const { data: o, error, loading, reload, setData } = useAsync(() => getOrder(id), [id]);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [delivering, setDelivering] = useState(false);
 
   if (loading && !o) return <Loading />;
   if (error || !o)
@@ -48,16 +51,12 @@ export function OrderDetailPage() {
     }
   };
 
-  const applyLoan = async () => {
-    setBusy(true);
-    setActionError('');
-    try {
-      setData(await requestLoan(o.id));
-    } catch (e) {
-      setActionError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  const applyLoan = async (amount: number) => {
+    setData(await requestLoan(o.id, amount));
+  };
+
+  const increase = async (amount: number) => {
+    setData(await increaseLoan(o.loan!.id, amount));
   };
 
   const btn = (label: string, action: OrderAction, kind = 'primary') => (
@@ -71,7 +70,18 @@ export function OrderDetailPage() {
     </button>
   );
 
-  const action = received ? receivedAction(o, btn) : sentAction(o, btn);
+  const deliverBtn = (
+    <button
+      type="button"
+      className="btn btn--primary"
+      disabled={busy}
+      onClick={() => setDelivering(true)}
+    >
+      {o.deliveredQuantity ? '이어서 납품 등록' : '납품 등록'}
+    </button>
+  );
+
+  const action = received ? receivedAction(o, btn, deliverBtn) : sentAction(o, btn);
 
   const rows: [string, ReactNode][] = [
     [received ? '보낸 기업' : '내는 기업', o.senderName],
@@ -83,6 +93,12 @@ export function OrderDetailPage() {
     ['지급 예정일', o.payDueDate],
   ];
   if (received && o.account) rows.push(['대금 받을 계좌', o.account]);
+  if (o.status === 'ACCEPTED' && o.deliveredQuantity > 0) {
+    rows.push([
+      '납품 수량',
+      `${o.deliveredQuantity.toLocaleString()} / ${o.quantity.toLocaleString()}${o.unit} (남은 ${(o.quantity - o.deliveredQuantity).toLocaleString()}${o.unit})`,
+    ]);
+  }
   if (o.deliveredAt) {
     rows.push([
       '납품일(수령일)',
@@ -144,7 +160,19 @@ export function OrderDetailPage() {
         </Card>
       </div>
 
-      {received ? <LoanCard o={o} busy={busy} onApply={applyLoan} /> : <PaymentCard o={o} />}
+      {received ? (
+        <LoanCard o={o} busy={busy} onApply={applyLoan} onIncrease={increase} />
+      ) : (
+        <PaymentCard o={o} />
+      )}
+
+      {delivering && (
+        <DeliverModal
+          o={o}
+          onClose={() => setDelivering(false)}
+          onSubmit={async (quantity) => setData(await deliverOrder(o.id, quantity))}
+        />
+      )}
     </>
   );
 }
@@ -152,7 +180,7 @@ export function OrderDetailPage() {
 type Btn = (label: string, action: OrderAction, kind?: string) => ReactNode;
 
 /** 받는 기업 입장의 할 일 */
-function receivedAction(o: OrderDetail, btn: Btn): ReactNode {
+function receivedAction(o: OrderDetail, btn: Btn, deliverBtn: ReactNode): ReactNode {
   switch (o.status) {
     case 'PENDING':
       return (
@@ -167,9 +195,22 @@ function receivedAction(o: OrderDetail, btn: Btn): ReactNode {
     case 'ACCEPTED':
       return (
         <div className="detail-action">
-          {btn('납품 등록', 'deliver')}
+          {deliverBtn}
           <span className="small muted">
-            납품을 마치면 등록해 주세요. 보낸 기업이 수령을 확인합니다.
+            {o.deliveredQuantity ? (
+              <>
+                {o.quantity.toLocaleString()}
+                {o.unit} 중 {o.deliveredQuantity.toLocaleString()}
+                {o.unit} 납품 · 남은 수량{' '}
+                <b style={{ color: 'var(--blue)' }}>
+                  {(o.quantity - o.deliveredQuantity).toLocaleString()}
+                  {o.unit}
+                </b>
+                . 나머지도 이어서 등록해 주세요.
+              </>
+            ) : (
+              '납품한 수량만큼 등록해 주세요. 나눠서 등록할 수 있고, 전량을 채우면 보낸 기업이 수령을 확인합니다.'
+            )}
           </span>
         </div>
       );
@@ -225,7 +266,11 @@ function sentAction(o: OrderDetail, btn: Btn): ReactNode {
     case 'ACCEPTED':
       return (
         <Waiting>
-          {o.receiverName}가 수락했습니다. 받는 기업의 납품을 기다리고 있습니다. (납기 {o.dueDate})
+          {o.receiverName}가 수락했습니다. 받는 기업의 납품을 기다리고 있습니다. (납기 {o.dueDate}
+          {o.deliveredQuantity
+            ? ` · ${o.quantity.toLocaleString()}${o.unit} 중 ${o.deliveredQuantity.toLocaleString()}${o.unit} 납품`
+            : ''}
+          )
         </Waiting>
       );
     case 'DELIVERED':
@@ -274,7 +319,18 @@ function Waiting({ children }: { children: ReactNode }) {
   );
 }
 
-function LoanCard({ o, busy, onApply }: { o: OrderDetail; busy: boolean; onApply: () => void }) {
+function LoanCard({
+  o,
+  busy,
+  onApply,
+  onIncrease,
+}: {
+  o: OrderDetail;
+  busy: boolean;
+  onApply: (amount: number) => Promise<void>;
+  onIncrease: (amount: number) => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
   return (
     <Card
       title="이 발주로 받은 생산자금"
@@ -285,6 +341,12 @@ function LoanCard({ o, busy, onApply }: { o: OrderDetail; busy: boolean; onApply
           <div className="list__main">
             <div className="list__title">
               {o.loan.id} · {won(o.loan.amount)}
+              {o.loan.maxAmount ? (
+                <span className="small muted" style={{ fontWeight: 400 }}>
+                  {' '}
+                  / 대출 가능 금액 {won(o.loan.maxAmount)}
+                </span>
+              ) : null}
             </div>
             <div className="list__sub">
               실행 {o.loan.executedAt}
@@ -293,9 +355,33 @@ function LoanCard({ o, busy, onApply }: { o: OrderDetail; busy: boolean; onApply
                 : ` · 만기 ${o.loan.dueDate} · 대금이 들어오면 자동 회수`}
             </div>
           </div>
-          <Pill tone={o.loan.status === 'REPAID' ? 'ok' : 'default'}>
-            {o.loan.status === 'REPAID' ? '상환 완료' : '실행'}
-          </Pill>
+          {o.loan.status === 'REPAID' ? (
+            <Pill tone="ok">상환 완료</Pill>
+          ) : o.loan.canIncrease && o.loan.maxAmount ? (
+            <>
+              <button
+                type="button"
+                className="btn btn--primary"
+                disabled={busy}
+                onClick={() => setOpen(true)}
+              >
+                추가 실행
+              </button>
+              {open && (
+                <LoanApplyModal
+                  orderLabel={`${o.loan.id} · ${o.id} · ${o.item} · ${o.senderName}`}
+                  maxAmount={o.loan.maxAmount - o.loan.amount}
+                  increase={{ limit: o.loan.maxAmount, current: o.loan.amount }}
+                  onClose={() => setOpen(false)}
+                  onSubmit={onIncrease}
+                />
+              )}
+            </>
+          ) : (
+            <Pill tone="default">
+              {o.loan.maxAmount && o.loan.amount >= o.loan.maxAmount ? '실행 완료' : '실행'}
+            </Pill>
+          )}
         </div>
       ) : o.loanAvailable ? (
         <div className="list__item">
@@ -303,9 +389,22 @@ function LoanCard({ o, busy, onApply }: { o: OrderDetail; busy: boolean; onApply
             <div className="list__title">신청 가능 금액 {won(o.loanAvailable.amount)}</div>
             <div className="list__sub">{o.loanAvailable.reason}</div>
           </div>
-          <button type="button" className="btn btn--primary" disabled={busy} onClick={onApply}>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={busy}
+            onClick={() => setOpen(true)}
+          >
             생산자금 신청
           </button>
+          {open && (
+            <LoanApplyModal
+              orderLabel={`${o.id} · ${o.item} · ${o.senderName}`}
+              maxAmount={o.loanAvailable.amount}
+              onClose={() => setOpen(false)}
+              onSubmit={onApply}
+            />
+          )}
         </div>
       ) : (
         <Note tone="warn">
