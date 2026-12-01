@@ -26,9 +26,7 @@ export function AuthLayout({ top, children }: { top?: ReactNode; children: React
             이어진 만큼 든든하게!
           </p>
         </div>
-        <p className="auth__foot">
-          ※ 본 시스템의 모든 기업·거래 데이터는 프로젝트 시연용 가상 데이터입니다.
-        </p>
+        <p className="auth__foot">© Chain-One</p>
       </aside>
       <main className="auth__main">
         <div className="auth__top">{top}</div>
