@@ -1,0 +1,354 @@
+/*
+ * 기업 화면 테마: 공통 부품(카드·버튼·표·탭·입력·꼬리표)을 기업 화면 안에서만 새 모양으로 바꿉니다.
+ * 은행 단말 화면에는 영향이 없도록 모두 .corp 아래에 둡니다.
+ */
+.corp {
+  --navy: #0a1b33;
+  --text: #33445c;
+  --sub: #5b6b82;
+  --muted: #8a97aa;
+  --line: #e9eef5;
+  --line-strong: #e3eaf3;
+  --input-line: #d6e0ec;
+  --tint: #eef4fb;
+  --tint-strong: #e9f2ff;
+  --radius-sm: 12px;
+  --radius: 16px;
+  --radius-lg: 24px;
+  /* 배경에서 떠 보이게 하는 공통 그림자 (카드·단계 상자·탭·안내 상자) */
+  --lift: 0 1px 0 rgba(16, 52, 102, 0.04), 0 12px 28px rgba(16, 52, 102, 0.1);
+}
+
+/* 제목 줄 */
+.corp .page-head h1 {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.corp .page-head .muted {
+  font-size: 15px;
+}
+/* 홈을 뺀 화면: 화면 제목은 파란 띠 위에 흰 글씨 */
+.corp:not(.corp--home) .page-head {
+  min-height: 84px;
+}
+.corp:not(.corp--home) .page-head h1 {
+  color: #ffffff;
+}
+.corp:not(.corp--home) .page-head .muted {
+  color: #cfe3fb;
+}
+.corp:not(.corp--home) .page-head .btn--outline {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+.corp:not(.corp--home) .page-head .btn--outline:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* 카드: 반투명 흰 바탕 + 큰 둥근 모서리 + 부드러운 그림자 */
+.corp .card {
+  padding: 26px 28px;
+  border: 1px solid #ffffff;
+  border-radius: 24px;
+  /* 파란 띠에 걸쳐도 비치지 않게 불투명한 흰색 */
+  background: #ffffff;
+  box-shadow:
+    0 1px 0 rgba(16, 52, 102, 0.04),
+    0 12px 32px rgba(16, 52, 102, 0.07);
+}
+.corp .card__head {
+  margin-bottom: 18px;
+}
+.corp .card__title {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.corp .risk-card .card__head {
+  margin: 0 -28px 18px;
+  padding: 0 28px 16px;
+}
+
+/* 버튼: 알약 모양, 주 버튼은 파란 그러데이션 */
+.corp .btn {
+  border-radius: 999px;
+  font-weight: 700;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.corp .btn--primary {
+  background: linear-gradient(135deg, #0067ac 0%, #1f7bff 100%);
+  box-shadow: 0 6px 16px rgba(31, 123, 255, 0.28);
+}
+.corp .btn--primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #00548d 0%, #0f6cf0 100%);
+  transform: translateY(-1px);
+}
+.corp .btn--primary:disabled {
+  background: #cdd7e3;
+  box-shadow: none;
+}
+.corp .btn--outline {
+  border-color: var(--input-line);
+  background: #ffffff;
+  color: var(--navy);
+}
+.corp .btn--outline:hover:not(:disabled) {
+  border-color: #9cc4f5;
+  background: #f5f9ff;
+}
+.corp .btn--soft {
+  border-color: transparent;
+  background: #e9f2ff;
+  color: #1f5fd1;
+}
+.corp .btn--gray {
+  background: #eef3f9;
+  color: var(--sub);
+}
+.corp .btn--danger {
+  border-color: #ffd0d2;
+  color: #e5484d;
+}
+
+/* 탭: 회색 바탕 위 흰 알약이 움직이는 모양 */
+.corp .tabs {
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid #ffffff;
+  border-radius: 999px;
+  background: #e8eef6;
+  box-shadow: var(--lift);
+}
+.corp .tabs button {
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.corp .tabs button.is-on {
+  background: #ffffff;
+  color: var(--navy);
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(16, 52, 102, 0.12);
+}
+
+/* 표: 바깥선 없이 둥근 머리줄 + 줄 사이 옅은 선 */
+.corp .table {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.corp .table th {
+  padding: 12px 16px;
+  border-bottom: 0;
+  background: #f1f5fa;
+  font-weight: 600;
+  color: var(--sub);
+}
+.corp .table th:first-child {
+  border-radius: 14px 0 0 14px;
+}
+.corp .table th:last-child {
+  border-radius: 0 14px 14px 0;
+}
+.corp .table td {
+  padding: 16px;
+  border-bottom-color: #eef2f7;
+}
+.corp .table tbody tr.is-link:hover td {
+  background: #f5f9ff;
+}
+.corp .table tbody tr.is-link:hover td:first-child {
+  border-radius: 14px 0 0 14px;
+}
+.corp .table tbody tr.is-link:hover td:last-child {
+  border-radius: 0 14px 14px 0;
+}
+
+/* 입력 칸 */
+.corp .input {
+  height: 48px;
+  border-radius: 14px;
+  background: #ffffff;
+}
+/* 카드 밖에 따로 놓인 검색 칸·선택 상자도 바탕에서 떠 보이게 */
+.corp .orders-search .input:not(:focus) {
+  border-color: #ffffff;
+  box-shadow: var(--lift);
+}
+.corp .input:focus {
+  border-color: #1f7bff;
+  box-shadow: 0 0 0 4px rgba(31, 123, 255, 0.14);
+}
+.corp .input:disabled,
+.corp .input[readonly] {
+  background: #f3f6fa;
+}
+.corp .field__label {
+  font-weight: 600;
+}
+
+/* 꼬리표 */
+.corp .pill {
+  padding: 5px 12px;
+  font-size: 12.5px;
+  background: #e9f1ff;
+  color: #1f5fd1;
+}
+.corp .pill--warn {
+  background: #fff4e0;
+  color: #b25e00;
+}
+.corp .pill--ok {
+  background: #e6f6ee;
+  color: #0f8a4f;
+}
+.corp .pill--bad {
+  background: #ffecec;
+  color: #e5484d;
+}
+.corp .pill--gray {
+  background: #eef2f6;
+  color: var(--sub);
+}
+.corp .todo-tag {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff4e0;
+  color: #b25e00;
+  font-weight: 700;
+}
+
+/* 안내 상자 */
+.corp .note {
+  padding: 14px 18px;
+  border-radius: 16px;
+  border-color: #ffffff;
+  background: #eaf3ff;
+  color: #24446e;
+  box-shadow: var(--lift);
+}
+/* 카드 안의 안내 상자는 카드 자체가 떠 있으므로 그림자를 옅게 */
+.corp .card .note {
+  box-shadow: 0 4px 12px rgba(16, 52, 102, 0.06);
+}
+.corp .note--warn {
+  background: #fff6e6;
+  color: #9a5200;
+}
+.corp .note--bad {
+  background: #fff0f0;
+  color: #c4282d;
+}
+.corp .note--ok {
+  background: #e8f7ef;
+  color: #0f7a46;
+}
+
+/* 목록 */
+.corp .list__item {
+  padding: 16px 12px;
+  margin: 0 -12px;
+  border-bottom-color: #eef2f7;
+  border-radius: 16px;
+  transition: background 0.15s;
+}
+.corp .list__item:hover {
+  background: #f5f9ff;
+}
+.corp .list__title {
+  font-size: 15px;
+}
+
+/* 정보 표(키-값) */
+.corp .kv__row {
+  padding: 13px 0;
+  border-bottom-color: #eef2f7;
+}
+.corp .kv dt {
+  color: var(--muted);
+}
+.corp .kv dd {
+  font-weight: 600;
+}
+
+/* 막대 */
+.corp .bar {
+  height: 10px;
+  border-radius: 999px;
+  background: #e8eef6;
+}
+.corp .bar > i {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0067ac, #1f7bff);
+}
+
+/* 숫자 카드 */
+.corp .kpi__head {
+  color: var(--sub);
+  font-weight: 600;
+}
+.corp .kpi__value b {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.corp .kpi__value span {
+  color: var(--sub);
+}
+.corp .kpi__value.is-danger b,
+.corp .kpi__value.is-danger span {
+  color: #e5484d;
+}
+
+/* 진행 단계 */
+.corp .flow__step {
+  padding: 8px 16px;
+  background: #eef2f6;
+  color: var(--muted);
+}
+.corp .flow__step--done {
+  background: #e9f2ff;
+  color: #1f5fd1;
+}
+/* 지금 단계·완료 단계: 진한 바탕 위에 흰 굵은 글씨 (위 .corp .flow__step의 회색 글씨를 덮어씀) */
+.corp .flow__step--current {
+  background: linear-gradient(135deg, #0067ac, #1f7bff);
+  box-shadow: 0 6px 14px rgba(31, 123, 255, 0.3);
+  color: #ffffff;
+  font-weight: 700;
+}
+.corp .flow__step--complete {
+  background: #12a15b;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* 단계 상자 (경보) */
+/* 아래 카드와 같은 그림자 + 흰 테두리로 입체감 */
+.corp .stage {
+  border: 1px solid #ffffff;
+  border-radius: 20px;
+  box-shadow: var(--lift);
+}
+
+/* 대화상자 */
+.corp .modal {
+  backdrop-filter: blur(4px);
+}
+.corp .modal__box {
+  border-radius: 28px;
+}
+
+.corp .link-more {
+  color: #1f7bff;
+  font-weight: 600;
+}
+.corp__foot {
+  color: var(--muted);
+}

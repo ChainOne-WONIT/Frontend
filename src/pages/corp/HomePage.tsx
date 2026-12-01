@@ -16,13 +16,19 @@ function daysLeft(due: string): number {
 function dday(d: number): string {
   return d === 0 ? 'D-day' : d > 0 ? `D-${d}` : `D+${-d}`;
 }
+/** 1_240_000_000 → '12.4' (억 단위, 소수 한 자리) */
+function eok(n: number): string {
+  return (Math.round(n / 1e7) / 10).toLocaleString();
+}
 
-const RING_R = 54;
-const RING_C = 2 * Math.PI * RING_R;
 /** 이 날수 안에 납기가 오면 '납기 임박'으로 봅니다. */
 const SOON = 30;
+/** 납기 임박 막대: 30일을 3일씩 10칸으로 나눕니다. */
+const BUCKET = 3;
+/** 이 날수 안이면 빨간색으로 표시합니다. */
+const NEAR = 7;
 
-/** 기업 홈: 파란 히어로(한도) + 걸쳐 올라온 요약 카드 + 넓은 최근 발주 표 */
+/** 기업 홈: 인사 줄 + 크기가 다른 카드 묶음(한도·할 일·발주·납기·경보) + 최근 발주 목록 */
 export function HomePage() {
   const navigate = useNavigate();
   const { data, error, loading, reload } = useAsync(getHome, []);
@@ -33,149 +39,198 @@ export function HomePage() {
     return <ErrorBox error={error ?? new Error('데이터가 없습니다.')} onRetry={reload} />;
 
   const { company, summary: s } = data;
-  const left = s.limitApproved ? 1 - s.limitUsed / s.limitApproved : 0;
+  const usedPct = s.limitApproved ? Math.round((s.limitUsed / s.limitApproved) * 1000) / 10 : 0;
+  const leftPct = Math.round((100 - usedPct) * 10) / 10;
   const all = [...data.received, ...data.sent];
-  const soon = all.filter((o) => {
-    const d = daysLeft(o.dueDate);
-    return d >= 0 && d <= SOON;
-  }).length;
+  const total = all.reduce((sum, o) => sum + o.amount, 0);
+  const soonDays = all.map((o) => daysLeft(o.dueDate)).filter((d) => d >= 0 && d <= SOON);
+  const buckets = Array.from({ length: SOON / BUCKET }, (_, i) =>
+    soonDays.filter((d) => Math.min(Math.floor(d / BUCKET), SOON / BUCKET - 1) === i),
+  );
+  const maxBucket = Math.max(1, ...buckets.map((b) => b.length));
+  // 발주 화면의 작업중 탭과 같은 기준: 받은 발주 수락 + 낸 발주 수령 확인·대금 지급 등록
+  const todos = [
+    { label: '받은 발주 수락', count: s.receivedPending, tone: 'amber' },
+    {
+      label: '수령 확인',
+      count: data.sent.filter((o) => o.todo === '수령 확인').length,
+      tone: 'blue',
+    },
+    {
+      label: '대금 지급 등록',
+      count: data.sent.filter((o) => o.todo === '대금 지급').length,
+      tone: 'green',
+    },
+  ];
   const todo = s.receivedPending + s.sentTodo;
   const list: OrderSummary[] = tab === 'received' ? data.received : data.sent;
-  const open = (id: string) => navigate(`/corp/orders/${id}`);
+  const shortName = company.name.replace(/\(주\)|주식회사/g, '').trim();
 
   return (
     <div className="home">
-      <section className="hero">
-        <div className="hero__inner">
-          <div className="hero__left">
-            <div className="hero__fund">
-              <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
-                <circle cx="66" cy="66" r={RING_R} className="hero__ring-bg" />
-                <circle
-                  cx="66"
-                  cy="66"
-                  r={RING_R}
-                  className="hero__ring"
-                  strokeDasharray={`${RING_C * left} ${RING_C}`}
-                  transform="rotate(-90 66 66)"
-                />
-                <text x="66" y="61" textAnchor="middle" className="hero__ring-label">
-                  남은 한도
-                </text>
-                <text x="66" y="83" textAnchor="middle" className="hero__ring-value">
-                  {Math.round(left * 100)}%
-                </text>
-              </svg>
-              <div>
-                <span className="hero__fund-label">
-                  <b className="hero__company">{company.name}</b>
-                  생산자금 한도 잔액
-                </span>
-                <b className="hero__fund-value">
-                  {won(s.limitBalance).replace(/\s?원$/, '')}
-                  <small>원</small>
-                </b>
-                <span className="hero__fund-meta">
-                  승인 한도 {won(s.limitApproved)} · 사용 {won(s.limitUsed)}
-                </span>
-              </div>
+      <section className="bento">
+        <article className="bcard fundcard">
+          <div className="fundcard__top">
+            <span className="fundcard__chip">{dot(data.asOf)} 기준</span>
+            <span className="fundcard__tag">남은 한도 {Math.round(leftPct)}%</span>
+          </div>
+          <h1 className="fundcard__greet">
+            안녕하세요, {shortName}님
+            <br />
+            {todo > 0 ? (
+              <>
+                오늘 처리할 일이 <em>{todo}건</em> 있어요
+              </>
+            ) : (
+              '오늘은 처리할 일이 없어요'
+            )}
+          </h1>
+          <div className="fundcard__label">생산자금 한도 잔액</div>
+          <div className="fundcard__amount">
+            <span className="fundcard__big">
+              {eok(s.limitBalance)}
+              <small>억원</small>
+            </span>
+            <span className="fundcard__won">{s.limitBalance.toLocaleString()}원</span>
+          </div>
+          <div className="fundcard__meter">
+            <div className="fundcard__meter-top">
+              <span>
+                승인 한도 <b>{won(s.limitApproved)}</b>
+              </span>
+              <span>사용 {won(s.limitUsed)}</span>
+            </div>
+            <div className="fundcard__bar">
+              <span className="is-used" style={{ flex: usedPct }} />
+              <span className="is-left" style={{ flex: leftPct }} />
+            </div>
+            <div className="fundcard__legend">
+              <span>
+                <i className="is-used" />
+                사용 중 {usedPct}%
+              </span>
+              <span>
+                <i className="is-left" />
+                사용 가능 {leftPct}%
+              </span>
             </div>
           </div>
-
-          <div className="hero__side">
-            <span className="hero__date">{dot(data.asOf)} 기준</span>
+          <div className="fundcard__cta">
             <button
               type="button"
-              className="hero__btn hero__btn--solid"
-              onClick={() => navigate('/corp/fund')}
-            >
-              생산자금 신청
-            </button>
-            <button
-              type="button"
-              className="hero__btn"
+              className="hbtn hbtn--glass"
               onClick={() => navigate('/corp/orders/new')}
             >
               <Icon name="plus" size={16} />
               발주 등록
             </button>
+            <button type="button" className="hbtn" onClick={() => navigate('/corp/fund')}>
+              생산자금 신청 →
+            </button>
           </div>
-        </div>
-      </section>
+        </article>
 
-      {/* 히어로 아래로 걸쳐 올라오는 요약 카드 */}
-      <div className="home__cards">
-        <button type="button" className="hcard" onClick={() => navigate('/corp/orders')}>
-          <span className="hcard__head">
-            <span className="hcard__icon">
-              <Icon name="doc" size={16} />
-            </span>
-            진행 중 발주
-          </span>
-          <b>
-            {all.length}
-            <small>건</small>
-          </b>
-          <span className="hcard__sub">
-            받은 발주 {data.received.length} · 낸 발주 {data.sent.length}
-          </span>
-        </button>
-        <button type="button" className="hcard" onClick={() => navigate('/corp/orders')}>
-          <span className="hcard__head">
-            <span className="hcard__icon">
-              <Icon name="clock" size={16} />
-            </span>
-            납기 임박
-          </span>
-          <b>
-            {soon}
-            <small>건</small>
-          </b>
-          <span className="hcard__sub">{SOON}일 안에 납기가 오는 발주</span>
-        </button>
-        {/* 발주 화면의 작업중 탭과 같은 기준: 받은 발주 수락 + 낸 발주 수령 확인·대금 지급 등록 */}
         <button
           type="button"
-          className="hcard hcard--blue"
+          className="bcard bcard--todo"
           onClick={() => navigate('/corp/orders?tab=working')}
         >
-          <span className="hcard__head">
-            <span className="hcard__icon">
-              <Icon name="clipboardCheck" size={16} />
-            </span>
-            내가 할 일
+          <span className="bcard__label">
+            내가 할 일<span className="bcard__arrow">↗</span>
           </span>
-          <b>
+          <span className="bcard__num">
             {todo}
             <small>건</small>
-          </b>
-          <span className="hcard__sub">
-            수락 {s.receivedPending}건 · {s.sentTodoDetail} ›
+          </span>
+          <span className="todo-list">
+            {todos.map((t) => (
+              <span key={t.label}>
+                <i className={`dot dot--${t.tone}`} />
+                {t.label}
+                <b>{t.count}</b>
+              </span>
+            ))}
           </span>
         </button>
+
         <button
           type="button"
-          className="hcard hcard--alert"
+          className="bcard bcard--orders"
+          onClick={() => navigate('/corp/orders')}
+        >
+          <span className="bcard__label">
+            진행 중 발주<span className="bcard__arrow">↗</span>
+          </span>
+          <span className="bcard__num">
+            {all.length}
+            <small>건</small>
+          </span>
+          <span className="split">
+            <i className="is-received" style={{ flex: data.received.length }} />
+            <i className="is-sent" style={{ flex: data.sent.length }} />
+          </span>
+          <span className="split__legend">
+            <span>
+              <b>받은 발주</b> {data.received.length}
+            </span>
+            <span>
+              <b>낸 발주</b> {data.sent.length}
+            </span>
+          </span>
+          <span className="split__total">
+            진행 금액 합계<b>{won(total)}</b>
+          </span>
+        </button>
+
+        <button type="button" className="bcard bcard--due" onClick={() => navigate('/corp/orders')}>
+          <span className="bcard__label">
+            납기 임박 · {SOON}일<span className="bcard__arrow">↗</span>
+          </span>
+          <span className="bcard__num">
+            {soonDays.length}
+            <small>건</small>
+          </span>
+          <span className="duebars" aria-hidden="true">
+            {buckets.map((b, i) => (
+              <i
+                key={i}
+                className={b.length ? (i * BUCKET < NEAR ? 'is-hot' : 'is-warm') : ''}
+                style={{ height: b.length ? `${30 + (b.length / maxBucket) * 70}%` : '14%' }}
+              />
+            ))}
+          </span>
+          <span className="duebars__legend">
+            <span>오늘</span>
+            <span>+{SOON / 2}일</span>
+            <span>+{SOON}일</span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className={`bcard${s.alertCount ? ' bcard--alert' : ''}`}
           onClick={() => navigate('/corp/alerts')}
         >
-          <span className="hcard__head">
-            <span className="hcard__icon">
-              <Icon name="alert" size={16} />
-            </span>
-            거래처 경보
+          <span className="bcard__label">
+            거래처 경보<span className="bcard__arrow">↗</span>
           </span>
-          <b>
+          <span className="bcard__num">
             {s.alertCount}
             <small>곳</small>
-          </b>
-          <span className="hcard__sub">직접 거래하는 상대만 보입니다</span>
+          </span>
+          <span className="alert-row">
+            <i className={s.alertCount ? 'is-on' : ''} />
+            {s.alertCount ? '살펴볼 거래처가 있어요' : '경보가 없어요'}
+            <small>보기 ›</small>
+          </span>
+          <span className="bcard__foot">직접 거래하는 상대만 보여요</span>
         </button>
-      </div>
+      </section>
 
-      <section className="home__orders">
-        <div className="home__orders-head">
+      <section className="recent">
+        <div className="recent__head">
           <h2>최근 발주</h2>
-          <div className="utabs" role="tablist">
+          <div className="seg" role="tablist">
             <button
               type="button"
               role="tab"
@@ -198,52 +253,41 @@ export function HomePage() {
           <span className="spacer" />
           <button
             type="button"
-            className="link-more"
+            className="recent__more"
             onClick={() => navigate(`/corp/orders?tab=${tab}`)}
           >
-            전체 보기 ›
+            전체 보기 →
           </button>
         </div>
-        <table className="otable">
-          <thead>
-            <tr>
-              <th>발주번호</th>
-              <th>품목</th>
-              <th>{tab === 'received' ? '보낸 기업' : '받는 기업'}</th>
-              <th className="r">금액</th>
-              <th className="c">납기</th>
-              <th className="c">남은 날</th>
-              <th className="c">상태</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.length === 0 && (
-              <tr>
-                <td colSpan={7} className="otable__empty">
-                  진행 중인 {tab === 'received' ? '받은' : '낸'} 발주가 없어요.
-                </td>
-              </tr>
-            )}
-            {list.map((o) => {
-              const d = daysLeft(o.dueDate);
-              return (
-                <tr key={o.id} onClick={() => open(o.id)}>
-                  <td className="otable__id">{o.id}</td>
-                  <td className="otable__item">{o.item}</td>
-                  <td>{o.counterpartyName}</td>
-                  <td className="r otable__amt">{o.amount.toLocaleString()}원</td>
-                  <td className="c">{dot(o.dueDate)}</td>
-                  <td className={`c otable__dday${d >= 0 && d <= 7 ? ' is-near' : ''}`}>
-                    {dday(d)}
-                  </td>
-                  <td className="c">
+        {list.length === 0 && (
+          <p className="recent__empty">
+            진행 중인 {tab === 'received' ? '받은' : '낸'} 발주가 없어요.
+          </p>
+        )}
+        <ul className="recent__list">
+          {list.map((o, i) => {
+            const d = daysLeft(o.dueDate);
+            return (
+              <li key={o.id}>
+                <button type="button" onClick={() => navigate(`/corp/orders/${o.id}`)}>
+                  <span className={`recent__ico tone-${i % 4}`}>{o.item.slice(0, 1)}</span>
+                  <span className="recent__item">
+                    <b>{o.item}</b>
+                    <small>
+                      {o.id} · {dot(o.dueDate)} 납기
+                    </small>
+                  </span>
+                  <span className="recent__cp">{o.counterpartyName}</span>
+                  <span className="recent__amt">{o.amount.toLocaleString()}원</span>
+                  <span className={`recent__dd${d <= NEAR ? ' is-near' : ''}`}>{dday(d)}</span>
+                  <span className="recent__status">
                     <StatusPill status={o.status} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </section>
     </div>
   );

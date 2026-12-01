@@ -5,6 +5,7 @@ import { CorpBell } from '../components/CorpBell';
 import { Icon } from '../components/Icon';
 import { useAuth } from '../lib/auth-context';
 import './CorpLayout.css';
+import './corp-theme.css';
 
 type MenuLink = { to: string; label: string; end?: boolean };
 /** sub가 있으면 메뉴 바 아래 흰 줄에 하위 메뉴가 탭처럼 나옵니다. */
@@ -43,16 +44,12 @@ export function CorpLayout() {
   const user = authUser?.type === 'corp' ? authUser : null;
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  // 홈은 메뉴 바 바로 아래에 같은 파란색 히어로가 이어집니다.
+  // 홈 화면 표시용 클래스
   const isHome = pathname === '/corp' || pathname === '/corp/';
-  // 지금 보고 있는 화면이 속한 메뉴 (하위 메뉴 줄을 늘 보여 줌)
-  const current = MENU.find((m) => m.sub && pathname.startsWith(m.to));
-  // 마우스를 올리거나 키보드로 들어간 메뉴. 있으면 그 메뉴의 하위 메뉴를 대신 보여 줍니다.
+  // 마우스를 올리거나 키보드로 들어간 메뉴. 그 메뉴의 하위 메뉴만 잠깐 띄웁니다.
+  // 화면에 들어간 뒤에는 하위 메뉴를 계속 띄워 두지 않습니다.
   const [peek, setPeek] = useState<string | null>(null);
-  const shown = MENU.find((m) => m.sub && m.to === peek) ?? current;
-  // 하위 메뉴가 없는 화면(홈 등)에서는 하위 메뉴 줄을 본문 위에 겹쳐 띄워 화면이 밀리지 않게 합니다.
-  // 이미 하위 메뉴 줄이 있는 화면에서는 그 줄 안에서 탭만 바뀝니다.
-  const overlay = !!shown && !current;
+  const shown = MENU.find((m) => m.sub && m.to === peek);
 
   // 하위 메뉴 탭 묶음의 가운데를 그 메뉴(예: 발주)의 가운데에 맞춥니다. 메뉴 위치를 재서 맞춥니다.
   const headerRef = useRef<HTMLElement>(null);
@@ -81,7 +78,7 @@ export function CorpLayout() {
     <div className={`corp${isHome ? ' corp--home' : ''}`}>
       <header
         ref={headerRef}
-        className={`gnb${current ? ' gnb--sub' : ''}`}
+        className="gnb"
         onMouseLeave={() => setPeek(null)}
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPeek(null);
@@ -130,10 +127,7 @@ export function CorpLayout() {
           </div>
         </div>
         {shown?.sub && (
-          <nav
-            className={`gnb__subbar${overlay ? ' is-overlay' : ''}`}
-            aria-label={`${shown.label} 하위 메뉴`}
-          >
+          <nav className="gnb__subbar is-overlay" aria-label={`${shown.label} 하위 메뉴`}>
             <div className="gnb__tabs" style={tabsLeft === null ? undefined : { left: tabsLeft }}>
               {shown.sub.map((x) => (
                 <NavLink

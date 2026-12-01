@@ -1,47 +1,82 @@
-/* 기업 화면 틀: 위쪽 파란 메뉴 바(gnb) + 하늘색 바탕의 본문 */
+/* 기업 화면 틀: 떠 있는 알약형 메뉴 바(gnb) + 은은한 파란 빛이 번진 밝은 바탕 */
 .corp {
-  --corp-blue: linear-gradient(90deg, #24508c 0%, #2d5c9e 55%, #3a6db0 100%);
+  --c-ink: #0a1b33;
+  --c-sub: #5b6b82;
+  --c-muted: #8a97aa;
+  --c-line: #e3eaf3;
+  --c-blue: #1f7bff;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: var(--tint);
+  background:
+    radial-gradient(900px 520px at 88% -8%, #cfe4ff 0%, transparent 60%),
+    radial-gradient(700px 480px at -5% 10%, #dcefff 0%, transparent 60%), #f4f7fb;
+  font-family: Pretendard, 'Noto Sans KR', system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+  position: relative;
+}
+/* 홈을 뺀 화면: 위쪽에 홈 한도 카드와 같은 파란 띠를 깔아 메뉴 바와 화면 제목을 올립니다.
+   첫 카드가 띠 아래쪽에 걸쳐 올라옵니다. 오른쪽 위 옅은 고리는 홈 한도 카드의 무늬와 맞춘 것입니다. */
+.corp:not(.corp--home)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 236px;
+  background:
+    radial-gradient(
+      circle at calc(100% - 140px) 30px,
+      transparent 118px,
+      rgba(255, 255, 255, 0.07) 119px,
+      rgba(255, 255, 255, 0.07) 162px,
+      transparent 163px
+    ),
+    radial-gradient(520px 300px at 100% 0%, rgba(120, 190, 255, 0.5), transparent 70%),
+    radial-gradient(480px 300px at 0% 100%, rgba(0, 40, 120, 0.45), transparent 70%),
+    linear-gradient(140deg, #0058c7 0%, #0067ac 50%, #00468f 100%);
 }
 .corp .spacer {
   flex: 1;
 }
 
-/* 상단 메뉴 바: 파란 바(gnb__bar) + 그 아래 흰 하위 메뉴 줄(gnb__subbar) */
+/* 상단 메뉴 바: 떠 있는 흰 알약(gnb__bar) + 그 아래 하위 메뉴 알약(gnb__subbar) */
 .gnb {
-  /* 화면을 내리면 같이 올라갑니다 (고정하지 않음). 겹쳐 뜨는 하위 메뉴 줄의 기준 위치로만 씁니다. */
+  /* 겹쳐 뜨는 하위 메뉴의 기준 위치 */
   position: relative;
   z-index: 10;
-  color: #ffffff;
-  /* 아래 히어로·본문과 구분되도록 밑에 그림자 */
-  box-shadow:
-    0 2px 0 rgba(2, 18, 44, 0.12),
-    0 10px 24px rgba(2, 18, 44, 0.28);
+  padding: 20px 40px 0;
 }
 .gnb__bar {
-  background: var(--corp-blue);
+  max-width: 1240px;
+  margin: 0 auto;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 30px rgba(16, 52, 102, 0.08);
+}
+/* 파란 띠 위에서는 바탕이 비치지 않게 거의 불투명한 흰색 */
+.corp:not(.corp--home) .gnb__bar {
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 10px 30px rgba(0, 30, 80, 0.25);
 }
 .gnb__inner {
   display: flex;
   align-items: center;
-  gap: 18px;
-  max-width: 1240px;
-  height: 68px;
-  margin: 0 auto;
-  padding: 0 40px;
-  box-sizing: content-box;
+  gap: 8px;
+  height: 64px;
+  padding: 0 10px 0 16px;
 }
 .gnb__brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-right: 18px;
-  font-size: 18px;
-  font-weight: 700;
-  color: #ffffff;
+  margin-right: 22px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--c-ink);
   text-decoration: none;
 }
 .gnb__logo {
@@ -50,136 +85,126 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 11px;
-  background: #ffffff;
+  border-radius: 12px;
+  background: #eaf3ff;
 }
 .gnb__menu {
   display: flex;
-  align-self: stretch;
-  gap: 6px;
+  gap: 4px;
 }
 .gnb__link {
-  position: relative;
   display: flex;
   align-items: center;
-  padding: 0 16px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
   font-size: 15px;
-  font-weight: 500;
-  color: #c9dbf1;
+  font-weight: 600;
+  color: var(--c-sub);
   text-decoration: none;
-  transition: color 0.15s;
+  transition:
+    color 0.15s,
+    background 0.15s;
 }
-.gnb__link:hover {
-  color: #ffffff;
-}
-.gnb__link.active {
-  color: #ffffff;
-  font-weight: 700;
-}
-.gnb__link.active::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  width: 20px;
-  height: 3px;
-  border-radius: 2px;
-  background: #ffffff;
-  transform: translateX(-50%);
-}
-
+.gnb__link:hover,
 .gnb__link.is-peek {
-  color: #ffffff;
+  background: #eef3f9;
+  color: var(--c-ink);
+}
+/* 지금 보고 있는 메뉴: 배경 없이 파란 굵은 글자 */
+.gnb__link.active {
+  color: var(--c-blue);
+  font-weight: 800;
 }
 
-/* 하위 메뉴 줄: 흰 바탕, 탭은 해당 메뉴 바로 아래에서 시작, 지금 화면은 밑줄 */
+/* 하위 메뉴: 해당 메뉴 바로 아래에 알약 모양 탭 묶음 */
 .gnb__subbar {
   position: relative;
-  height: 54px;
-  border-bottom: 1px solid var(--line-strong);
-  background: #ffffff;
+  height: 62px;
 }
-/* 하위 메뉴가 없는 화면(홈 등)에서 마우스를 올렸을 때: 본문 위에 겹쳐 띄움 */
+/* 메뉴에 마우스를 올렸을 때만: 본문 위에 겹쳐 띄움 (화면이 밀리지 않음) */
 .gnb__subbar.is-overlay {
   position: absolute;
   top: 100%;
   left: 0;
   right: 0;
-  box-shadow: 0 10px 24px rgba(2, 18, 44, 0.18);
 }
 .gnb__tabs {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: 10px;
   display: flex;
-  gap: 36px;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #ffffff;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(16, 52, 102, 0.1);
   white-space: nowrap;
   /* left는 메뉴의 가운데 좌표: 탭 묶음의 가운데가 그 자리에 오게 */
   transform: translateX(-50%);
 }
 .gnb__tab {
-  position: relative;
   display: flex;
   align-items: center;
-  padding: 0 4px;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--sub);
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-sub);
   text-decoration: none;
-  transition: color 0.15s;
+  transition:
+    color 0.15s,
+    background 0.15s;
 }
 .gnb__tab:hover {
-  color: var(--navy);
+  color: var(--c-ink);
 }
 .gnb__tab.active {
-  color: var(--navy);
-  font-weight: 700;
-}
-.gnb__tab.active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: #0067ac;
+  background: linear-gradient(135deg, #0067ac, #1f7bff);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(31, 123, 255, 0.3);
 }
 .gnb__bell {
   position: relative;
   display: flex;
   align-items: center;
-  color: #ffffff;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--c-line);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--c-ink);
 }
 .gnb__me {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 4px 14px 4px 4px;
-  border: 1px solid transparent;
+  gap: 10px;
+  margin-left: 4px;
+  padding: 4px 16px 4px 4px;
+  border: 1px solid var(--c-line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: #ffffff;
+  color: var(--c-ink);
   text-decoration: none;
-  transition: background 0.15s;
+  transition: border-color 0.15s;
 }
-.gnb__me:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
-/* 내 정보 화면을 보고 있을 때 */
+.gnb__me:hover,
 .gnb__me.active {
-  border-color: rgba(255, 255, 255, 0.7);
-  background: rgba(255, 255, 255, 0.22);
+  border-color: #9cc4f5;
 }
 .gnb__avatar {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background: #ffffff;
-  color: #2d5c9e;
-  font-weight: 700;
+  background: #dceaff;
+  color: #0067ac;
+  font-weight: 800;
 }
 .gnb__who {
   display: flex;
@@ -187,29 +212,33 @@
   line-height: 1.25;
 }
 .gnb__who b {
-  font-size: 13px;
+  font-size: 14px;
 }
 .gnb__who small {
-  font-size: 11px;
-  color: #c9dbf1;
+  font-size: 12px;
+  color: var(--c-muted);
 }
 .gnb__logout {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  height: 42px;
+  padding: 0 16px;
+  border: 0;
   border-radius: 999px;
   background: none;
-  color: #ffffff;
+  color: var(--c-sub);
   font-size: 13px;
+  font-weight: 600;
 }
 .gnb__logout:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: #eef3f9;
+  color: var(--c-ink);
 }
 
 /* 본문 */
 .corp__body {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -217,26 +246,14 @@
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
-  padding: 32px 40px 40px;
+  padding: 24px 40px 40px;
   box-sizing: content-box;
-}
-.corp--home .corp__body {
-  max-width: none;
-  padding: 0 0 40px;
-  box-sizing: border-box;
 }
 .corp__foot {
   margin-top: auto;
   padding-top: 16px;
   font-size: 13px;
   color: var(--sub);
-}
-.corp--home .corp__foot {
-  width: 100%;
-  max-width: 1240px;
-  margin: auto auto 0;
-  padding: 16px 40px 0;
-  box-sizing: content-box;
 }
 
 .page-head {
