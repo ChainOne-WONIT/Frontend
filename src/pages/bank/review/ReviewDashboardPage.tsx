@@ -125,17 +125,17 @@ export function ReviewDashboardPage() {
             rows={[
               [
                 {
+                  label: '가입 승인 대기',
+                  value: `${data.counts.signupPending}건`,
+                  right: true,
+                  strong: true,
+                },
+                {
                   label: '심사 대기',
                   value: `${data.counts.reviewPending}건`,
                   right: true,
                   strong: true,
                   tone: 'warn',
-                },
-                {
-                  label: '신보 심사 중',
-                  value: `${data.koditPending}건`,
-                  right: true,
-                  strong: true,
                 },
                 {
                   label: '승인 대기 대출',
@@ -153,13 +153,6 @@ export function ReviewDashboardPage() {
               ],
               [
                 {
-                  label: '가입 승인 대기',
-                  value: `${data.counts.signupPending}건`,
-                  right: true,
-                  strong: true,
-                },
-                { label: '오늘 처리', value: `${data.todayDone}건`, right: true, strong: true },
-                {
                   label: '보증 공급 총액',
                   value: eok(data.product.guaranteeTotal),
                   right: true,
@@ -171,6 +164,13 @@ export function ReviewDashboardPage() {
                   right: true,
                   strong: true,
                 },
+                {
+                  label: '신보 심사 중',
+                  value: `${data.koditPending}건`,
+                  right: true,
+                  strong: true,
+                },
+                { label: '오늘 처리', value: `${data.todayDone}건`, right: true, strong: true },
               ],
             ]}
           />

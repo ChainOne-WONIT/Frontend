@@ -78,6 +78,18 @@ export function LoanDashboardPage() {
             rows={[
               [
                 {
+                  label: '가입 승인 대기',
+                  value: `${data.counts.signupPending}건`,
+                  right: true,
+                  strong: true,
+                },
+                {
+                  label: '심사 대기',
+                  value: `${data.counts.reviewPending}건`,
+                  right: true,
+                  strong: true,
+                },
+                {
                   label: '승인 대기 대출',
                   value: `${data.counts.loanPending}건`,
                   right: true,
@@ -91,23 +103,17 @@ export function LoanDashboardPage() {
                   strong: true,
                   tone: 'bad',
                 },
-                {
-                  label: '주의 이상',
-                  value: `${data.alerts.filter((a) => a.stage === '주의' || a.stage === '경보').length}곳`,
-                  right: true,
-                  strong: true,
-                },
-                {
-                  label: '심사 대기',
-                  value: `${data.counts.reviewPending}건`,
-                  right: true,
-                  strong: true,
-                },
               ],
               [
                 {
-                  label: '가입 승인 대기',
-                  value: `${data.counts.signupPending}건`,
+                  label: '보증 공급 총액',
+                  value: eok(data.product.guaranteeTotal),
+                  right: true,
+                  strong: true,
+                },
+                {
+                  label: '승인 한도 합계',
+                  value: `${eok(data.product.approvedLimitSum)} (${((data.product.approvedLimitSum / data.product.guaranteeTotal) * 100).toFixed(1)}%)`,
                   right: true,
                   strong: true,
                 },
@@ -118,14 +124,8 @@ export function LoanDashboardPage() {
                   strong: true,
                 },
                 {
-                  label: '보증 공급 총액',
-                  value: eok(data.product.guaranteeTotal),
-                  right: true,
-                  strong: true,
-                },
-                {
-                  label: '승인 한도 합계',
-                  value: `${eok(data.product.approvedLimitSum)} (${((data.product.approvedLimitSum / data.product.guaranteeTotal) * 100).toFixed(1)}%)`,
+                  label: '주의 이상',
+                  value: `${data.alerts.filter((a) => a.stage === '주의' || a.stage === '경보').length}곳`,
                   right: true,
                   strong: true,
                 },
