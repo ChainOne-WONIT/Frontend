@@ -1,0 +1,33 @@
+.modal__box.pc {
+  max-width: 520px;
+  padding: 20px;
+}
+.pc__head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.pc__close {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--gray);
+  cursor: pointer;
+}
+.pc__close:hover {
+  background: rgba(10, 31, 58, 0.06);
+}
+.pc__area {
+  height: min(480px, 70vh);
+  border: 1px solid rgba(10, 31, 58, 0.12);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.pc__error {
+  padding: 32px 8px;
+  text-align: center;
+  color: var(--gray);
+}
