@@ -126,7 +126,7 @@ export function mockSignup(req: SignupRequest): Promise<SignupResponse> {
       },
     },
     {
-      zipCode: req.company.zipCode,
+      zipCode: req.company.postalCode,
       address: req.company.address,
       addressDetail: req.company.addressDetail,
       manager: req.manager,

@@ -1,7 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { checkLoginId, signupCorp } from '../../api/signup';
 import type { ConsentKey, SignupResponse } from '../../api/types';
 import { Icon } from '../../components/Icon';
+import { PostcodeModal } from '../../components/PostcodeModal';
 import { Checkbox, Note } from '../../components/ui';
 
 const INDUSTRIES = [
@@ -28,7 +29,7 @@ const empty = {
   name: '',
   ceoName: '',
   industry: '',
-  zipCode: '',
+  postalCode: '',
   address: '',
   addressDetail: '',
   managerName: '',
@@ -59,6 +60,15 @@ export function InfoStep({ consents, onBack, onDone }: Props) {
   });
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [postcodeOpen, setPostcodeOpen] = useState(false);
+  const detailRef = useRef<HTMLInputElement>(null);
+
+  const pickAddress = (v: { postalCode: string; address: string }) => {
+    setF((p) => ({ ...p, postalCode: v.postalCode, address: v.address }));
+    setErrors((p) => ({ ...p, address: undefined }));
+    setPostcodeOpen(false);
+    setTimeout(() => detailRef.current?.focus());
+  };
 
   const set = (k: keyof Form) => (e: { target: { value: string } }) => {
     const v = e.target.value;
@@ -96,7 +106,8 @@ export function InfoStep({ consents, onBack, onDone }: Props) {
     if (!f.name.trim()) e.name = '기업명을 입력해 주세요.';
     if (!f.ceoName.trim()) e.ceoName = '대표자 성명을 입력해 주세요.';
     if (!f.industry) e.industry = '업종을 선택해 주세요.';
-    if (!f.zipCode.trim() || !f.address.trim()) e.address = '우편번호와 기본 주소를 입력해 주세요.';
+    if (!f.postalCode.trim() || !f.address.trim())
+      e.address = '우편번호 검색으로 사업장 주소를 선택해 주세요.';
     if (!f.managerName.trim()) e.managerName = '담당자 성명을 입력해 주세요.';
     if (f.phone1.length < 3 || f.phone2.length < 3 || f.phone3.length !== 4)
       e.phone = '휴대폰 번호를 확인해 주세요.';
@@ -124,7 +135,7 @@ export function InfoStep({ consents, onBack, onDone }: Props) {
           name: f.name.trim(),
           ceoName: f.ceoName.trim(),
           industry: f.industry,
-          zipCode: f.zipCode.trim(),
+          postalCode: f.postalCode.trim(),
           address: f.address.trim(),
           addressDetail: f.addressDetail.trim(),
         },
@@ -269,22 +280,29 @@ export function InfoStep({ consents, onBack, onDone }: Props) {
               ))}
             </select>
           </Row>
-          <Row label="사업장 주소" required error={errors.address}>
-            {inp('zipCode', '우편번호', 120, { inputMode: 'numeric' })}
+          <Row
+            label="사업장 주소"
+            required
+            error={errors.address}
+            help="우편번호와 기본 주소는 검색해서 고르고, 상세 주소는 직접 입력해 주세요."
+          >
+            {inp('postalCode', '우편번호', 120, {
+              readOnly: true,
+              onClick: () => setPostcodeOpen(true),
+            })}
             <button
               type="button"
               className="btn btn--primary btn--sm"
-              onClick={() =>
-                alert(
-                  '우편번호 검색은 주소 검색 서비스와 연결할 예정입니다. 지금은 직접 입력해 주세요.',
-                )
-              }
+              onClick={() => setPostcodeOpen(true)}
             >
               <Icon name="search" size={16} />
               우편번호 검색
             </button>
-            {inp('address', '기본 주소', 280)}
-            {inp('addressDetail', '상세 주소', 200)}
+            {inp('address', '기본 주소', 280, {
+              readOnly: true,
+              onClick: () => setPostcodeOpen(true),
+            })}
+            {inp('addressDetail', '상세 주소', 200, { ref: detailRef })}
           </Row>
         </Group>
 
@@ -412,6 +430,9 @@ export function InfoStep({ consents, onBack, onDone }: Props) {
           <Icon name="check" size={18} />
         </button>
       </div>
+      {postcodeOpen && (
+        <PostcodeModal onSelect={pickAddress} onClose={() => setPostcodeOpen(false)} />
+      )}
     </form>
   );
 }

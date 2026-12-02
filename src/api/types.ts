@@ -55,7 +55,7 @@ export interface SignupRequest {
     name: string;
     ceoName: string;
     industry: string;
-    zipCode: string;
+    postalCode: string;
     address: string;
     addressDetail: string;
   };
