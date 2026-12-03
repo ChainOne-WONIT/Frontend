@@ -190,7 +190,7 @@ function CompanyDetail({
           [
             '우리 회사와의 거래',
             c.myOrders.received + c.myOrders.sent
-              ? `받은 발주 ${c.myOrders.received}건 · 낸 발주 ${c.myOrders.sent}건`
+              ? `수주 ${c.myOrders.received}건 · 발주 ${c.myOrders.sent}건`
               : '아직 거래가 없습니다',
           ],
         ]}

@@ -175,9 +175,7 @@ export function FundPage({ view }: { view: FundView }) {
         <Card
           title="생산자금 신청"
           right={
-            <span className="small muted">
-              수락 및 납품 등록 단계에서 아직 신청하지 않은 받은 발주
-            </span>
+            <span className="small muted">수락 및 납품 등록 단계에서 아직 신청하지 않은 수주</span>
           }
         >
           <label className="search-input" style={{ marginBottom: 12 }}>

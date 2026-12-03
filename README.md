@@ -46,7 +46,7 @@ npm run dev            # http://localhost:5173
 | `/login?type=bank`                | 은행 로그인 (내부망이 아니면 접속 차단 화면)                 |
 | `/signup`                         | 기업 회원가입 (약관동의 → 업체정보·주소검색 → 가입완료)      |
 | `/corp`                           | 기업 홈                                                      |
-| `/corp/orders`                    | 발주 목록 (받은 발주 / 낸 발주)                              |
+| `/corp/orders`                    | 발주 목록 (수주 / 발주)                                      |
 | `/corp/orders/:id`                | 발주 상세 (진행 단계별 버튼: 수락·납품 등록·수령 확인 등)    |
 | `/corp/orders/new`                | 발주 등록                                                    |
 | `/corp/fund`                      | 생산자금 신청                                                |

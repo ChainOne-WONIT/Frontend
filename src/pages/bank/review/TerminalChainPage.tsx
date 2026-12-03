@@ -126,8 +126,8 @@ function NodeDetail({
         </button>
       </div>
       <div className="tc-sides">
-        {side('받은 발주 (앞 기업에서)', received, 'from', '시작 기업이라 받은 발주가 없습니다.')}
-        {side('낸 발주 (뒤 기업으로)', sent, 'to', '체인의 끝 기업이라 낸 발주가 없습니다.')}
+        {side('수주 (앞 기업에서)', received, 'from', '시작 기업이라 수주가 없습니다.')}
+        {side('발주 (뒤 기업으로)', sent, 'to', '체인의 끝 기업이라 발주가 없습니다.')}
       </div>
     </div>
   );
@@ -419,11 +419,11 @@ export function TerminalChainPage({ view = 'both' }: { view?: ChainPageView }) {
                   onlyMine
                     ? isPair
                       ? `${focus} 기업끼리 주고받은 발주 ${shown.length}건 (양쪽 방향)`
-                      : `${focus}이(가) 낸·받은 발주 ${shown.length}건`
+                      : `${focus}의 수주·발주 ${shown.length}건`
                     : focus
                       ? isPair
                         ? '검색한 기업끼리 주고받은 발주는 노란색'
-                        : '검색한 기업이 낸·받은 발주는 노란색'
+                        : '검색한 기업의 수주·발주는 노란색'
                       : `${shown.length}건`
                 }
               />
@@ -458,7 +458,7 @@ export function TerminalChainPage({ view = 'both' }: { view?: ChainPageView }) {
                         {focus && !isPair && involves(r) && (
                           <span className="tc-dir">
                             <TTag tone={isFocus(r.from) ? 'violet' : 'blue'}>
-                              {isFocus(r.from) ? '낸 발주' : '받은 발주'}
+                              {isFocus(r.from) ? '발주' : '수주'}
                             </TTag>
                           </span>
                         )}

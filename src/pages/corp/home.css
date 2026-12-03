@@ -1,4 +1,4 @@
-/* 기업 홈: 인사 줄 + 크기가 다른 카드 묶음 + 최근 발주 목록 */
+/* 기업 홈: 인사 줄 + 크기가 다른 카드 묶음 + 최근 주문 목록 */
 .home {
   display: flex;
   flex-direction: column;
@@ -459,7 +459,7 @@ button.bcard:hover {
   color: #e5484d;
 }
 
-/* 최근 발주 */
+/* 최근 주문 */
 .recent {
   padding: 20px 24px 10px;
   border: 1px solid #ffffff;

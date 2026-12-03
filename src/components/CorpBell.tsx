@@ -53,7 +53,7 @@ export function CorpBell({ className = '' }: { className?: string }) {
               key: o.id,
               tag: `할 일 · ${todo}`,
               title: `${o.id} ${o.item}`,
-              desc: `${o.direction === 'received' ? '받은 발주' : '낸 발주'} · ${o.counterpartyName}`,
+              desc: `${o.direction === 'received' ? '수주' : '발주'} · ${o.counterpartyName}`,
               to: `/corp/orders/${o.id}`,
             },
           ]
