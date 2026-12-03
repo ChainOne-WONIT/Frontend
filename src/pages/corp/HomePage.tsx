@@ -261,7 +261,7 @@ export function HomePage() {
         </div>
         {list.length === 0 && (
           <p className="recent__empty">
-            진행 중인 {tab === 'received' ? '받은' : '낸'} 발주가 없어요.
+            진행 중인 {tab === 'received' ? '수주가' : '발주가'} 없어요.
           </p>
         )}
         <ul className="recent__list">
@@ -270,7 +270,7 @@ export function HomePage() {
             return (
               <li key={o.id}>
                 <button type="button" onClick={() => navigate(`/corp/orders/${o.id}`)}>
-                  <span className={`recent__ico tone-${i % 4}`}>{o.item.slice(0, 1)}</span>
+                  <span className={`recent__ico tone-${i % 4}`}>{i + 1}</span>
                   <span className="recent__item">
                     <b>{o.item}</b>
                     <small>
