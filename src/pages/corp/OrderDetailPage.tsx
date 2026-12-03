@@ -111,7 +111,7 @@ export function OrderDetailPage() {
     <>
       <PageHead
         title={`${o.id} · ${o.item}`}
-        sub={`${received ? '받은 발주' : '낸 발주'}  ·  ${received ? '보낸 기업' : '받는 기업'} ${o.counterpartyName}`}
+        sub={`${received ? '수주' : '발주'}  ·  ${received ? '보낸 기업' : '받는 기업'} ${o.counterpartyName}`}
         right={
           <button
             type="button"

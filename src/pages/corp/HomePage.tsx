@@ -28,7 +28,7 @@ const BUCKET = 3;
 /** 이 날수 안이면 빨간색으로 표시합니다. */
 const NEAR = 7;
 
-/** 기업 홈: 인사 줄 + 크기가 다른 카드 묶음(한도·할 일·발주·납기·경보) + 최근 발주 목록 */
+/** 기업 홈: 인사 줄 + 크기가 다른 카드 묶음(한도·할 일·발주·납기·경보) + 최근 주문 목록 */
 export function HomePage() {
   const navigate = useNavigate();
   const { data, error, loading, reload } = useAsync(getHome, []);
@@ -48,9 +48,9 @@ export function HomePage() {
     soonDays.filter((d) => Math.min(Math.floor(d / BUCKET), SOON / BUCKET - 1) === i),
   );
   const maxBucket = Math.max(1, ...buckets.map((b) => b.length));
-  // 발주 화면의 작업중 탭과 같은 기준: 받은 발주 수락 + 낸 발주 수령 확인·대금 지급 등록
+  // 발주 화면의 작업중 탭과 같은 기준: 수주 수락 + 발주 수령 확인·대금 지급 등록
   const todos = [
-    { label: '받은 발주 수락', count: s.receivedPending, tone: 'amber' },
+    { label: '수주 수락', count: s.receivedPending, tone: 'amber' },
     {
       label: '수령 확인',
       count: data.sent.filter((o) => o.todo === '수령 확인').length,
@@ -159,7 +159,7 @@ export function HomePage() {
           onClick={() => navigate('/corp/orders')}
         >
           <span className="bcard__label">
-            진행 중 발주<span className="bcard__arrow">↗</span>
+            진행 중 주문<span className="bcard__arrow">↗</span>
           </span>
           <span className="bcard__num">
             {all.length}
@@ -171,10 +171,10 @@ export function HomePage() {
           </span>
           <span className="split__legend">
             <span>
-              <b>받은 발주</b> {data.received.length}
+              <b>수주</b> {data.received.length}
             </span>
             <span>
-              <b>낸 발주</b> {data.sent.length}
+              <b>발주</b> {data.sent.length}
             </span>
           </span>
           <span className="split__total">
@@ -229,7 +229,7 @@ export function HomePage() {
 
       <section className="recent">
         <div className="recent__head">
-          <h2>최근 발주</h2>
+          <h2>최근 주문</h2>
           <div className="seg" role="tablist">
             <button
               type="button"
@@ -238,7 +238,7 @@ export function HomePage() {
               className={tab === 'received' ? 'is-on' : ''}
               onClick={() => setTab('received')}
             >
-              받은 발주 {data.received.length}
+              수주 {data.received.length}
             </button>
             <button
               type="button"
@@ -247,7 +247,7 @@ export function HomePage() {
               className={tab === 'sent' ? 'is-on' : ''}
               onClick={() => setTab('sent')}
             >
-              낸 발주 {data.sent.length}
+              발주 {data.sent.length}
             </button>
           </div>
           <span className="spacer" />

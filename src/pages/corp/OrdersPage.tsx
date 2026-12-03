@@ -78,10 +78,7 @@ export function OrdersPage() {
 
   return (
     <>
-      <PageHead
-        title="발주"
-        sub="받은 발주는 수락하거나 반려하고, 낸 발주는 진행 상황을 확인합니다."
-      />
+      <PageHead title="발주" sub="수주는 수락하거나 반려하고, 발주는 진행 상황을 확인합니다." />
 
       <div className="row-between">
         <div className="tabs" role="tablist">
@@ -92,7 +89,7 @@ export function OrdersPage() {
             className={tab === 'received' ? 'is-on' : ''}
             onClick={() => switchTab('received')}
           >
-            받은 발주 {recvCount}
+            수주 {recvCount}
           </button>
           <button
             type="button"
@@ -101,7 +98,7 @@ export function OrdersPage() {
             className={tab === 'sent' ? 'is-on' : ''}
             onClick={() => switchTab('sent')}
           >
-            낸 발주 {sentCount}
+            발주 {sentCount}
           </button>
           <button
             type="button"
@@ -159,12 +156,12 @@ export function OrdersPage() {
           <label className="orders-search__status">
             <span className="sr-only">구분</span>
             <select className="input" value={dir} onChange={(e) => setParam('dir', e.target.value)}>
-              <option value="">받은·낸 발주 전체</option>
+              <option value="">수주·발주 전체</option>
               <option value="received">
-                받은 발주 ({working.filter((o) => o.direction === 'received').length})
+                수주 ({working.filter((o) => o.direction === 'received').length})
               </option>
               <option value="sent">
-                낸 발주 ({working.filter((o) => o.direction === 'sent').length})
+                발주 ({working.filter((o) => o.direction === 'sent').length})
               </option>
             </select>
           </label>
@@ -243,9 +240,7 @@ export function OrdersPage() {
                       o.todo && <span className="todo-tag">할 일 · {o.todo}</span>
                     )}
                   </td>
-                  {tab === 'working' && (
-                    <td>{o.direction === 'received' ? '받은 발주' : '낸 발주'}</td>
-                  )}
+                  {tab === 'working' && <td>{o.direction === 'received' ? '수주' : '발주'}</td>}
                   <td>{o.counterpartyName}</td>
                   <td className="num">{won(o.amount)}</td>
                   <td className="num">{o.dueDate}</td>
