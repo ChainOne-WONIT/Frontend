@@ -216,9 +216,15 @@ export interface CorpHome {
     receivedPending: number;
     sentTodo: number;
     sentTodoDetail: string;
+    // 기업 한도: 생산자금 > 기업 한도 신청 화면과 같은 값. 심사 완료 전이면 limitApproved·limitUsed·limitBalance는 0입니다.
+    /** 남은 한도 = 지원 가능 한도 − 사용 중 (0 아래로 내려가지 않음) */
     limitBalance: number;
+    /** 지원 가능 한도 (심사 결과, CorpLimitApplication.approvedAmount) */
     limitApproved: number;
+    /** 사용 중 (실행 중인 생산자금 대출 합계, CorpLimitApplication.usedAmount) */
     limitUsed: number;
+    /** 기업 한도 최대 금액 (CorpLimitApplication.maxAmount) */
+    limitMax: number;
     alertCount: number;
   };
   received: OrderSummary[];
@@ -264,6 +270,11 @@ export interface CorpLimitApplication {
    * 신용위험 점수가 낮을수록 많습니다: 최대 금액 × (100 − 점수)%, 천만 원 단위 반올림
    */
   approvedAmount?: number;
+  /**
+   * 지원 가능 한도 중 지금 사용 중인 금액 (원, 심사 완료·재신청 중에만).
+   * 실행 중(EXECUTED)인 생산자금 대출의 현재 대출 금액 합계입니다. 상환하면 빠집니다.
+   */
+  usedAmount?: number;
   /** 지원 가능 한도를 정할 때 쓴 신용위험 점수 (0~100) */
   approvedScore?: number;
   /** 심사 완료일 (YYYY-MM-DD) */

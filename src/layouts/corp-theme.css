@@ -287,6 +287,31 @@
   border-radius: 999px;
   background: linear-gradient(90deg, #0067ac, #1f7bff);
 }
+/* 겹친 막대: 바탕은 최대 한도, 파란 막대는 받은 한도, 그 위를 덮는 주황 막대는 사용 중인 금액 */
+.corp .bar--stack {
+  position: relative;
+  height: 12px;
+}
+.corp .bar--stack > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.corp .bar--stack > i.is-used {
+  background: linear-gradient(90deg, #f08c00, #ffa94d);
+}
+.corp .bar-legend {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: #1f7bff;
+}
+.corp .bar-legend.is-used {
+  background: #f08c00;
+}
 
 /* 숫자 카드 */
 .corp .kpi__head {

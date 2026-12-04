@@ -704,6 +704,10 @@ export function mockHome(): Promise<CorpHome> {
   );
   const toDeliver = sent.filter((o) => o.status === 'DELIVERED').length;
   const toPay = sent.filter((o) => o.status === 'RECEIVED').length;
+  // 한도는 생산자금 > 기업 한도 신청 화면과 같은 값 (심사 완료 전이면 0)
+  const limit = corpLimitView();
+  const limitApproved = limit.approvedAmount ?? 0;
+  const limitUsed = limit.usedAmount ?? 0;
   return mockDelay({
     company: {
       name: ME.name,
@@ -716,9 +720,10 @@ export function mockHome(): Promise<CorpHome> {
       receivedPending: received.filter((o) => o.status === 'PENDING').length,
       sentTodo: toDeliver + toPay,
       sentTodoDetail: `수령 확인 ${toDeliver}건 · 대금 지급 등록 ${toPay}건`,
-      limitBalance: 1_240_000_000,
-      limitApproved: 3_000_000_000,
-      limitUsed: 1_760_000_000,
+      limitBalance: Math.max(0, limitApproved - limitUsed),
+      limitApproved,
+      limitUsed,
+      limitMax: limit.maxAmount,
       alertCount: 1,
     },
     received: received.map(toSummary),
@@ -787,7 +792,17 @@ let corpLimitApplication: Omit<CorpLimitApplication, 'maxAmount'> = { status: 'N
 let corpGrade: FundOverview['grade'] = CORP_GRADE_PRESETS['안정'];
 
 function corpLimitView(): CorpLimitApplication {
-  return { ...corpLimitApplication, maxAmount: CORP_LIMIT_MAX };
+  const approved =
+    corpLimitApplication.status === 'APPROVED' || corpLimitApplication.status === 'REAPPLYING';
+  // 사용 중인 한도: 실행 중인 생산자금 대출의 현재 대출 금액 합계
+  const usedAmount = orders
+    .filter((o) => o.loan?.status === 'EXECUTED')
+    .reduce((sum, o) => sum + o.loan!.amount, 0);
+  return {
+    ...corpLimitApplication,
+    maxAmount: CORP_LIMIT_MAX,
+    ...(approved && { usedAmount }),
+  };
 }
 
 /** 기업 한도 신청: 신청하면 은행 심사 중(REVIEW) 상태가 됩니다. */

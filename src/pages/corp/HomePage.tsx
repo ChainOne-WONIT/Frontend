@@ -39,8 +39,12 @@ export function HomePage() {
     return <ErrorBox error={error ?? new Error('데이터가 없습니다.')} onRetry={reload} />;
 
   const { company, summary: s } = data;
-  const usedPct = s.limitApproved ? Math.round((s.limitUsed / s.limitApproved) * 1000) / 10 : 0;
-  const leftPct = Math.round((100 - usedPct) * 10) / 10;
+  // 기업 한도 신청 화면과 같은 막대: 바탕은 최대 한도, 그 위에 지원 가능 한도, 다시 그 위에 사용 중
+  const hasLimit = s.limitApproved > 0;
+  const usedPct = hasLimit ? Math.min(100, Math.round((s.limitUsed / s.limitApproved) * 100)) : 0;
+  const leftPct = hasLimit ? 100 - usedPct : 0;
+  const approvedOfMax = Math.min(100, (s.limitApproved / (s.limitMax || 1)) * 100);
+  const usedOfMax = Math.min(approvedOfMax, (s.limitUsed / (s.limitMax || 1)) * 100);
   const all = [...data.received, ...data.sent];
   const total = all.reduce((sum, o) => sum + o.amount, 0);
   const soonDays = all.map((o) => daysLeft(o.dueDate)).filter((d) => d >= 0 && d <= SOON);
@@ -72,7 +76,9 @@ export function HomePage() {
         <article className="bcard fundcard">
           <div className="fundcard__top">
             <span className="fundcard__chip">{dot(data.asOf)} 기준</span>
-            <span className="fundcard__tag">남은 한도 {Math.round(leftPct)}%</span>
+            <span className="fundcard__tag">
+              {hasLimit ? `남은 한도 ${leftPct}%` : '기업 한도 심사 전'}
+            </span>
           </div>
           <h1 className="fundcard__greet">
             안녕하세요, {shortName}님
@@ -96,22 +102,26 @@ export function HomePage() {
           <div className="fundcard__meter">
             <div className="fundcard__meter-top">
               <span>
-                승인 한도 <b>{won(s.limitApproved)}</b>
+                지원 가능 한도 <b>{hasLimit ? won(s.limitApproved) : '심사 후 정해져요'}</b>
               </span>
-              <span>사용 {won(s.limitUsed)}</span>
+              <span>최대 {won(s.limitMax)}</span>
             </div>
-            <div className="fundcard__bar">
-              <span className="is-used" style={{ flex: usedPct }} />
-              <span className="is-left" style={{ flex: leftPct }} />
+            <div
+              className="fundcard__bar"
+              role="img"
+              aria-label={`최대 ${won(s.limitMax)} 중 지원 가능 한도 ${won(s.limitApproved)}, 그중 사용 중 ${won(s.limitUsed)}`}
+            >
+              {hasLimit && <span className="is-left" style={{ width: `${approvedOfMax}%` }} />}
+              {s.limitUsed > 0 && <span className="is-used" style={{ width: `${usedOfMax}%` }} />}
             </div>
             <div className="fundcard__legend">
               <span>
                 <i className="is-used" />
-                사용 중 {usedPct}%
+                사용 중 {won(s.limitUsed)} ({usedPct}%)
               </span>
               <span>
                 <i className="is-left" />
-                사용 가능 {leftPct}%
+                남은 한도 {won(s.limitBalance)}
               </span>
             </div>
           </div>
