@@ -59,12 +59,15 @@ export function TCond({
   children,
   onSearch,
   onReset,
+  fkey = true,
 }: {
   children: ReactNode;
   onSearch: () => void;
   onReset?: () => void;
+  /** 한 화면에 조회 줄이 여럿이면 F2를 맡을 줄 하나만 true로 둡니다. */
+  fkey?: boolean;
 }) {
-  useFKeys({ F2: onSearch });
+  useFKeys({ F2: fkey ? onSearch : undefined });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     onSearch();
@@ -78,7 +81,7 @@ export function TCond({
           초기화
         </button>
       )}
-      <button className="tb tb--primary">조회[F2]</button>
+      <button className="tb tb--primary">{fkey ? '조회[F2]' : '조회'}</button>
     </form>
   );
 }

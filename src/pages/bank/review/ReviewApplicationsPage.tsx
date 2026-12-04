@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getReviewApplications } from '../../../api/bank';
-import type { ReviewApplication, ReviewStatus } from '../../../api/types';
+import type { AlertStage, ReviewApplication, ReviewKind, ReviewStatus } from '../../../api/types';
 import {
   TCond,
   TError,
@@ -12,31 +12,88 @@ import {
   TSection,
   TTag,
   TTitle,
-  TWarn,
-  type TTone,
 } from '../../../components/terminal';
 import { downloadCsv } from '../../../lib/csv';
 import { won } from '../../../lib/format';
 import { useAsync } from '../../../lib/useAsync';
 import { ReviewReasonWindow } from './ReviewReason';
-import { GRADE_TONE, REVIEW_STATUS_LABEL } from './review-format';
+import {
+  REVIEW_KIND_LABEL,
+  pendingLabel,
+  pendingTone,
+  stageText,
+  stageTone,
+} from './review-format';
 
-const STATUS_TONE: Record<ReviewStatus, TTone> = {
-  REVIEW: 'warn',
-  KODIT_REVIEW: 'violet',
-  APPROVED: 'ok',
-  EXCLUDED: 'bad',
-};
-const gradeOf = (pd: number) => (pd < 4 ? '안정' : pd >= 8 ? '제외' : '관찰');
+/** 심사 완료 결과: 승인은 신보 심사 결과에 따른 한도 금액(1억~30억), 제외는 사유 */
+const resultText = (a: ReviewApplication) =>
+  a.status === 'APPROVED' ? won(a.amount) : `제외 · ${a.excludeReason ?? '신보 거절'}`;
+const resultCell = (a: ReviewApplication) =>
+  a.status === 'APPROVED' ? <b>{won(a.amount)}</b> : <TTag tone="bad">{resultText(a)}</TTag>;
 
-type Filter = {
-  scope: '' | 'pending' | 'done';
-  status: '' | ReviewStatus;
-  from: string;
-  to: string;
-  name: string;
+/** 심사 대기 조회구분: 현재 등급으로 볼지, 상태(신규 심사·재심사)로 볼지 */
+type PendingScope = '' | 'stage' | 'kind';
+const NO_STAGE = 'NONE';
+const STAGES: AlertStage[] = ['정상', '관심', '주의', '경보'];
+const KINDS: ReviewKind[] = ['NEW', 'RE'];
+const KODIT = 'KODIT';
+/** 조회구분에 따라 [구분]에 나오는 항목 */
+const KIND_OPTIONS: Record<Exclude<PendingScope, ''>, { value: string; label: string }[]> = {
+  stage: [{ value: NO_STAGE, label: '없음' }, ...STAGES.map((s) => ({ value: s, label: s }))],
+  kind: [
+    ...KINDS.map((k) => ({ value: k, label: REVIEW_KIND_LABEL[k] })),
+    { value: KODIT, label: '신보 심사 중' },
+  ],
 };
-const EMPTY: Filter = { scope: '', status: '', from: '2026-08-01', to: '', name: '' };
+
+type Period = { from: string; to: string; name: string };
+type PendingFilter = Period & { scope: PendingScope; value: string };
+const EMPTY_PERIOD: Period = { from: '2026-08-01', to: '', name: '' };
+const EMPTY_PENDING: PendingFilter = { ...EMPTY_PERIOD, scope: '', value: '' };
+
+const matchPeriod = (a: ReviewApplication, f: Period) =>
+  (!f.from || a.appliedAt >= f.from) &&
+  (!f.to || a.appliedAt <= f.to) &&
+  (!f.name || a.companyName.includes(f.name.trim()));
+const matchPending = (a: ReviewApplication, f: PendingFilter) =>
+  matchPeriod(a, f) &&
+  (!f.scope ||
+    !f.value ||
+    (f.scope === 'stage'
+      ? (a.riskStage ?? NO_STAGE) === f.value
+      : f.value === KODIT
+        ? a.status === 'KODIT_REVIEW'
+        : a.status === 'REVIEW' && a.reviewKind === f.value));
+
+/** 신청기간 + 신청기업 입력 (심사 대기·심사 완료 공용) */
+function PeriodFields<T extends Period>({ draft, set }: { draft: T; set: (v: T) => void }) {
+  return (
+    <>
+      <TField label="신청기간">
+        <input
+          className="tf"
+          type="date"
+          value={draft.from}
+          onChange={(e) => set({ ...draft, from: e.target.value })}
+        />
+        ~
+        <input
+          className="tf"
+          type="date"
+          value={draft.to}
+          onChange={(e) => set({ ...draft, to: e.target.value })}
+        />
+      </TField>
+      <TField label="신청기업">
+        <input
+          className="tf"
+          value={draft.name}
+          onChange={(e) => set({ ...draft, name: e.target.value })}
+        />
+      </TField>
+    </>
+  );
+}
 
 /** [R0210] 한도 신청 심사 (단말형) */
 export function ReviewApplicationsPage() {
@@ -44,21 +101,23 @@ export function ReviewApplicationsPage() {
   const { data, error, loading, reload } = useAsync(getReviewApplications, [], {
     refreshOnChange: true,
   });
-  const [draft, setDraft] = useState<Filter>(EMPTY);
-  const [filter, setFilter] = useState<Filter>(EMPTY);
+  const [pendingDraft, setPendingDraft] = useState<PendingFilter>(EMPTY_PENDING);
+  const [pendingFilter, setPendingFilter] = useState<PendingFilter>(EMPTY_PENDING);
+  const [doneDraft, setDoneDraft] = useState<Period>(EMPTY_PERIOD);
+  const [doneFilter, setDoneFilter] = useState<Period>(EMPTY_PERIOD);
   const [selected, setSelected] = useState<string | null>(null);
   const [target, setTarget] = useState<ReviewApplication | null>(null);
 
-  const match = (a: ReviewApplication) =>
-    (!filter.status || a.status === filter.status) &&
-    (!filter.from || a.appliedAt >= filter.from) &&
-    (!filter.to || a.appliedAt <= filter.to) &&
-    (!filter.name || a.companyName.includes(filter.name.trim()));
-  const pending = filter.scope === 'done' ? [] : (data?.pending ?? []).filter(match);
-  const done = filter.scope === 'pending' ? [] : (data?.done ?? []).filter(match);
+  const pending = (data?.pending ?? []).filter((a) => matchPending(a, pendingFilter));
+  const done = (data?.done ?? []).filter((a) => matchPeriod(a, doneFilter));
   const all = [...pending, ...done];
   const sel = all.find((a) => a.id === selected) ?? pending[0];
-  const count = (s: ReviewStatus) => all.filter((a) => a.status === s).length;
+  // 건수 요약은 검색 조건과 관계없이 전체 건수를 보여 줍니다.
+  // 신규 심사·재심사는 은행 심사 중인 건만, 신보에 보낸 건은 신보 심사 중으로 따로 셉니다.
+  const countKind = (k: ReviewKind) =>
+    (data?.pending ?? []).filter((a) => a.status === 'REVIEW' && a.reviewKind === k).length;
+  const countKodit = (data?.pending ?? []).filter((a) => a.status === 'KODIT_REVIEW').length;
+  const countDone = (s: ReviewStatus) => (data?.done ?? []).filter((a) => a.status === s).length;
 
   const row = (a: ReviewApplication, i: number, result: boolean) => (
     <tr
@@ -70,23 +129,19 @@ export function ReviewApplicationsPage() {
       <td className="c">{i + 1}</td>
       <td className="c">{a.id}</td>
       <td>{a.companyName}</td>
-      <td>{a.counterpartyName}</td>
       <td className="c">{a.appliedAt}</td>
       {result ? (
-        <td>
-          {a.status === 'APPROVED' ? `${won(a.amount)} · 만료 ${a.expireAt}` : a.excludeReason}
-        </td>
+        <td className="c">{resultCell(a)}</td>
       ) : (
         <>
-          <td className="r">{a.pd}%</td>
           <td className="c">
-            <TTag tone={GRADE_TONE[gradeOf(a.pd)] as TTone}>{gradeOf(a.pd)}</TTag>
+            <TTag tone={stageTone(a.riskStage)}>{stageText(a.riskStage)}</TTag>
+          </td>
+          <td className="c">
+            <TTag tone={pendingTone(a)}>{pendingLabel(a)}</TTag>
           </td>
         </>
       )}
-      <td className="c">
-        <TTag tone={STATUS_TONE[a.status]}>{REVIEW_STATUS_LABEL[a.status]}</TTag>
-      </td>
       <td className="act">
         <button type="button" className="tb tb--sm" onClick={() => setTarget(a)}>
           상세
@@ -98,59 +153,6 @@ export function ReviewApplicationsPage() {
   return (
     <>
       <TTitle code="R0210" num="2100" title="한도 신청 심사" asOf={data?.asOf} />
-      <TCond onSearch={() => (setFilter(draft), reload())} onReset={() => setDraft(EMPTY)}>
-        <TField label="조회구분">
-          <select
-            className="tf"
-            value={draft.scope}
-            onChange={(e) => setDraft({ ...draft, scope: e.target.value as Filter['scope'] })}
-          >
-            <option value="">전체</option>
-            <option value="pending">심사 대기</option>
-            <option value="done">심사 완료</option>
-          </select>
-        </TField>
-        <TField label="신청기간">
-          <input
-            className="tf"
-            type="date"
-            value={draft.from}
-            onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-          />
-          ~
-          <input
-            className="tf"
-            type="date"
-            value={draft.to}
-            onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-          />
-        </TField>
-        <TField label="상태">
-          <select
-            className="tf"
-            value={draft.status}
-            onChange={(e) => setDraft({ ...draft, status: e.target.value as Filter['status'] })}
-          >
-            <option value="">전체</option>
-            {(Object.keys(REVIEW_STATUS_LABEL) as ReviewStatus[]).map((s) => (
-              <option key={s} value={s}>
-                {REVIEW_STATUS_LABEL[s]}
-              </option>
-            ))}
-          </select>
-        </TField>
-        <TField label="신청기업">
-          <input
-            className="tf"
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          />
-        </TField>
-      </TCond>
-      <TWarn>
-        협력사가 거래 상대별로 신청한 한도를 심사하고, 신용보증기금 승인 결과를 입력합니다. 상세는
-        조회 사유를 입력한 뒤에 열립니다.
-      </TWarn>
 
       {loading && !data ? (
         <TLoading />
@@ -158,17 +160,79 @@ export function ReviewApplicationsPage() {
         <TError error={error ?? new Error('데이터가 없습니다.')} onRetry={reload} />
       ) : (
         <>
+          <TSection title="건수 요약" right="(단위: 건)" />
+          <TKV
+            rows={[
+              [
+                { label: '신규 심사', value: countKind('NEW'), right: true, strong: true },
+                { label: '재심사', value: countKind('RE'), right: true, strong: true },
+                { label: '신보 심사 중', value: countKodit, right: true, strong: true },
+                {
+                  label: '승인',
+                  value: countDone('APPROVED'),
+                  right: true,
+                  strong: true,
+                  tone: 'ok',
+                },
+                {
+                  label: '제외',
+                  value: countDone('EXCLUDED'),
+                  right: true,
+                  strong: true,
+                  tone: 'bad',
+                },
+              ],
+            ]}
+          />
+
           <TSection title="심사 대기" right={`총 ${pending.length}건 · 행을 두 번 누르면 상세`} />
+          <TCond
+            onSearch={() => (setPendingFilter(pendingDraft), reload())}
+            onReset={() => setPendingDraft(EMPTY_PENDING)}
+          >
+            <TField label="조회구분">
+              <select
+                className="tf"
+                value={pendingDraft.scope}
+                onChange={(e) =>
+                  setPendingDraft({
+                    ...pendingDraft,
+                    scope: e.target.value as PendingScope,
+                    value: '',
+                  })
+                }
+              >
+                <option value="">전체</option>
+                <option value="stage">현재 등급</option>
+                <option value="kind">상태</option>
+              </select>
+            </TField>
+            <TField label="구분">
+              <select
+                className="tf"
+                value={pendingDraft.value}
+                disabled={!pendingDraft.scope}
+                onChange={(e) => setPendingDraft({ ...pendingDraft, value: e.target.value })}
+              >
+                <option value="">전체</option>
+                {pendingDraft.scope &&
+                  KIND_OPTIONS[pendingDraft.scope].map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+              </select>
+            </TField>
+            <PeriodFields draft={pendingDraft} set={setPendingDraft} />
+          </TCond>
           <table className="tt-table">
             <thead>
               <tr>
                 <th>순번</th>
                 <th>신청번호</th>
                 <th>신청기업</th>
-                <th>거래상대 (발주처)</th>
                 <th>신청일</th>
-                <th>예측부실확률</th>
-                <th>등급</th>
+                <th>현재 등급</th>
                 <th>상태</th>
                 <th>처리</th>
               </tr>
@@ -176,7 +240,7 @@ export function ReviewApplicationsPage() {
             <tbody>
               {pending.length === 0 && (
                 <tr className="tt-empty">
-                  <td colSpan={9}>조건에 맞는 신청이 없습니다.</td>
+                  <td colSpan={7}>조건에 맞는 신청이 없습니다.</td>
                 </tr>
               )}
               {pending.map((a, i) => row(a, i, false))}
@@ -184,48 +248,37 @@ export function ReviewApplicationsPage() {
           </table>
 
           <TSection title="심사 완료" right={`${done.length}건`} />
+          <TCond
+            fkey={false}
+            onSearch={() => (setDoneFilter(doneDraft), reload())}
+            onReset={() => setDoneDraft(EMPTY_PERIOD)}
+          >
+            <PeriodFields draft={doneDraft} set={setDoneDraft} />
+          </TCond>
           <table className="tt-table">
             <thead>
               <tr>
                 <th>순번</th>
                 <th>신청번호</th>
                 <th>신청기업</th>
-                <th>거래상대 (발주처)</th>
                 <th>신청일</th>
                 <th>결과</th>
-                <th>상태</th>
                 <th>처리</th>
               </tr>
             </thead>
             <tbody>
               {done.length === 0 && (
                 <tr className="tt-empty">
-                  <td colSpan={8}>조건에 맞는 신청이 없습니다.</td>
+                  <td colSpan={6}>조건에 맞는 신청이 없습니다.</td>
                 </tr>
               )}
               {done.map((a, i) => row(a, i, true))}
             </tbody>
           </table>
 
-          <TSection title="건수 요약" right="(단위: 건)" />
-          <TKV
-            rows={[
-              [
-                {
-                  label: '심사 중',
-                  value: count('REVIEW'),
-                  right: true,
-                  strong: true,
-                  tone: 'warn',
-                },
-                { label: '신보 심사 중', value: count('KODIT_REVIEW'), right: true, strong: true },
-                { label: '승인', value: count('APPROVED'), right: true, strong: true, tone: 'ok' },
-                { label: '제외', value: count('EXCLUDED'), right: true, strong: true, tone: 'bad' },
-              ],
-            ]}
-          />
           <p className="tt-note">
-            ※ 상세 화면을 열려면 조회 사유를 골라야 합니다. 조회 기록은 처리·조회 기록에 남습니다.
+            ※ 상세 화면은 확인 창에서 [확인]을 누르면 열립니다. 조회 기록은 처리·조회 기록에
+            남습니다.
           </p>
 
           <TFKeys
@@ -241,14 +294,22 @@ export function ReviewApplicationsPage() {
                 fkey: 'F9',
                 onClick: () =>
                   downloadCsv('한도신청심사.csv', [
-                    ['신청번호', '신청기업', '거래상대', '신청일', '예측부실확률', '상태'],
-                    ...all.map((a) => [
+                    ['신청번호', '신청기업', '신청일', '구분', '현재 등급', '상태·결과'],
+                    ...pending.map((a) => [
                       a.id,
                       a.companyName,
-                      a.counterpartyName,
                       a.appliedAt,
-                      `${a.pd}%`,
-                      REVIEW_STATUS_LABEL[a.status],
+                      '심사 대기',
+                      stageText(a.riskStage),
+                      pendingLabel(a),
+                    ]),
+                    ...done.map((a) => [
+                      a.id,
+                      a.companyName,
+                      a.appliedAt,
+                      '심사 완료',
+                      '',
+                      resultText(a),
                     ]),
                   ]),
               },

@@ -11,7 +11,6 @@ import {
   TSection,
   TTag,
   TTitle,
-  TWarn,
 } from '../../../components/terminal';
 import { downloadCsv } from '../../../lib/csv';
 import { useAsync } from '../../../lib/useAsync';
@@ -95,10 +94,6 @@ export function AuditLogPage() {
           <input className="tf" value={target} onChange={(e) => setTarget(e.target.value)} />
         </TField>
       </TCond>
-      <TWarn>
-        열람만 할 수 있습니다. 고치거나 지울 수 없습니다. 상세 화면을 열 때 고른 조회 사유가 함께
-        남습니다.
-      </TWarn>
 
       {loading && !data ? (
         <TLoading />

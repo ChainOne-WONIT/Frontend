@@ -12,7 +12,6 @@ import {
   TSection,
   TTag,
   TTitle,
-  TWarn,
 } from '../../../components/terminal';
 import { downloadCsv } from '../../../lib/csv';
 import { won } from '../../../lib/format';
@@ -86,10 +85,6 @@ export function LoanPendingPage() {
           />
         </TField>
       </TCond>
-      <TWarn>
-        협력사가 수락된 발주를 근거로 신청한 생산자금입니다. 상세에서 확인 항목을 살펴본 뒤 승인하고
-        실행하거나 보류합니다. 상세는 조회 사유를 고른 뒤에 열립니다.
-      </TWarn>
 
       {loading && !data ? (
         <TLoading />

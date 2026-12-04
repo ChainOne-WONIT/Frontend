@@ -25,10 +25,6 @@ export function EventsPage() {
   return (
     <>
       <TTitle code="L0400" num="4100" title="이벤트 신호 등록" asOf={data?.asOf} />
-      <TWarn>
-        실제 서비스라면 신용평가사, 법원 공고, 공시, 국세청에서 받아 오는 정보입니다. 데모에서는
-        여기서 등록합니다.
-      </TWarn>
       {loading && !data ? (
         <TLoading />
       ) : error || !data ? (

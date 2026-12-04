@@ -12,7 +12,6 @@ import {
   TSection,
   TTag,
   TTitle,
-  TWarn,
 } from '../../../components/terminal';
 import { downloadCsv } from '../../../lib/csv';
 import { won } from '../../../lib/format';
@@ -79,10 +78,6 @@ export function LoansPage() {
           />
         </TField>
       </TCond>
-      <TWarn>
-        실행된 생산자금 대출입니다. 대금이 들어오면 대금 수령 계좌에서 자동으로 회수됩니다. 상세는
-        조회 사유를 고른 뒤에 열립니다.
-      </TWarn>
 
       {loading && !data ? (
         <TLoading />

@@ -6,6 +6,8 @@ import type {
   CorpHome,
   CompanyPublicDetail,
   CompanyPublicInfo,
+  CorpLimitApplication,
+  CorpRiskLabel,
   Counterparty,
   CreateOrderRequest,
   FundOverview,
@@ -725,9 +727,128 @@ export function mockHome(): Promise<CorpHome> {
 }
 
 // ---------- 생산자금 ----------
+/** 기업 한도 최대 금액 (시연용 기준값) */
+const CORP_LIMIT_MAX = 3_000_000_000;
+
+/** 신용위험 점수에 반비례하는 지원 가능 한도: 최대 금액 × (100 − 점수)%, 천만 원 단위 반올림 */
+function corpLimitByScore(score: number) {
+  const s = Math.max(0, Math.min(100, score));
+  return Math.round((CORP_LIMIT_MAX * (100 - s)) / 100 / 10_000_000) * 10_000_000;
+}
+
+/** 심사 근거: 지금 시점의 받은 발주 (반려·취소 제외) 건수와 금액 합 */
+function corpLimitBasis(): NonNullable<CorpLimitApplication['basis']> {
+  const live = orders.filter(
+    (o) => o.direction === 'received' && !['REJECTED', 'CANCELED'].includes(o.status),
+  );
+  return {
+    orderCount: live.length,
+    orderAmount: live.reduce((sum, o) => sum + o.amount, 0),
+    asOf: today(),
+  };
+}
+
+/** 등급별 신용위험 평가 예시 (심사 결과 시연 버튼으로 고른 등급이 화면에 나옵니다) */
+const CORP_GRADE_PRESETS: Record<CorpRiskLabel, FundOverview['grade']> = {
+  안정: {
+    label: '안정',
+    pd: 1.2,
+    score: 28,
+    reasons: [
+      { text: '부채비율이 상승했습니다. (205% → 230%)', kind: 'warn' },
+      { text: '최근 매출액이 전년 동기 대비 4% 감소했습니다.', kind: 'warn' },
+      { text: '업력 28년, 연체 없이 거래를 이어 오고 있습니다.', kind: 'good' },
+    ],
+  },
+  관심: {
+    label: '관심',
+    pd: 4.8,
+    score: 52,
+    reasons: [
+      { text: '부채비율이 크게 상승했습니다. (205% → 290%)', kind: 'warn' },
+      { text: '최근 매출액이 전년 동기 대비 12% 감소했습니다.', kind: 'warn' },
+      { text: '최근 1년 연체 기록은 없습니다.', kind: 'good' },
+    ],
+  },
+  주의: {
+    label: '주의',
+    pd: 9.6,
+    score: 74,
+    reasons: [
+      { text: '부채비율이 350%를 넘었습니다.', kind: 'warn' },
+      { text: '최근 6개월 안에 대금 지급 지연이 2건 있었습니다.', kind: 'warn' },
+      { text: '주요 거래처와의 거래는 이어지고 있습니다.', kind: 'good' },
+    ],
+  },
+};
+
+/** 우리 회사의 기업 한도 신청 상태와 신용위험 평가 (새로고침하면 미신청으로 돌아갑니다) */
+let corpLimitApplication: Omit<CorpLimitApplication, 'maxAmount'> = { status: 'NONE' };
+let corpGrade: FundOverview['grade'] = CORP_GRADE_PRESETS['안정'];
+
+function corpLimitView(): CorpLimitApplication {
+  return { ...corpLimitApplication, maxAmount: CORP_LIMIT_MAX };
+}
+
+/** 기업 한도 신청: 신청하면 은행 심사 중(REVIEW) 상태가 됩니다. */
+export function mockApplyCorpLimit(): Promise<CorpLimitApplication> {
+  if (corpLimitApplication.status !== 'NONE') {
+    return Promise.reject(
+      new ApiError('이미 기업 한도를 신청했습니다.', 409, 'LIMIT_ALREADY_APPLIED'),
+    );
+  }
+  corpLimitApplication = {
+    status: 'REVIEW',
+    applicationId: `LA-${today().replaceAll('-', '')}-01`,
+    appliedAt: today(),
+    basis: corpLimitBasis(),
+  };
+  return mockDelay(corpLimitView());
+}
+
+/**
+ * 기업 한도 재신청: 심사 완료 뒤 현재 발주 데이터를 근거로 신용평가를 다시 받습니다.
+ * 다시 심사하는 동안(REAPPLYING)에도 이전 결과는 그대로 보입니다.
+ */
+export function mockReapplyCorpLimit(): Promise<CorpLimitApplication> {
+  if (corpLimitApplication.status !== 'APPROVED') {
+    return Promise.reject(
+      new ApiError('심사가 끝난 뒤에 재신청할 수 있습니다.', 409, 'LIMIT_NOT_APPROVED'),
+    );
+  }
+  corpLimitApplication = {
+    ...corpLimitApplication,
+    status: 'REAPPLYING',
+    reappliedAt: today(),
+    basis: corpLimitBasis(),
+  };
+  return mockDelay(corpLimitView());
+}
+
+/**
+ * [시연용] 기업 한도 심사 완료: 고른 등급의 신용위험 평가로 승인하고,
+ * 지원 가능 한도는 그 점수에 반비례해 정합니다. 신청·재신청 심사 모두 여기서 끝냅니다.
+ * 은행 심사 화면이 이어지기 전까지 기업 화면에서 결과를 보기 위해 씁니다.
+ */
+export function mockCompleteCorpLimitReview(label: CorpRiskLabel): Promise<CorpLimitApplication> {
+  if (corpLimitApplication.status !== 'REVIEW' && corpLimitApplication.status !== 'REAPPLYING') {
+    return Promise.reject(new ApiError('심사 중인 기업 한도 신청이 없습니다.', 409, 'NO_REVIEW'));
+  }
+  corpGrade = CORP_GRADE_PRESETS[label];
+  corpLimitApplication = {
+    ...corpLimitApplication,
+    status: 'APPROVED',
+    approvedScore: corpGrade.score,
+    approvedAmount: corpLimitByScore(corpGrade.score),
+    approvedAt: today(),
+  };
+  return mockDelay(corpLimitView());
+}
+
 export function mockFund(): Promise<FundOverview> {
   const received = orders.filter((o) => o.direction === 'received');
   return mockDelay({
+    limitApplication: corpLimitView(),
     limits: [
       {
         counterpartyId: 'D',
@@ -755,16 +876,7 @@ export function mockFund(): Promise<FundOverview> {
       },
       { counterpartyId: 'S', counterpartyName: '세원기공(주)', status: 'NONE' },
     ],
-    grade: {
-      label: '안정',
-      pd: 1.2,
-      score: 28,
-      reasons: [
-        { text: '부채비율이 상승했습니다. (205% → 230%)', kind: 'warn' },
-        { text: '최근 매출액이 전년 동기 대비 4% 감소했습니다.', kind: 'warn' },
-        { text: '업력 28년, 연체 없이 거래를 이어 오고 있습니다.', kind: 'good' },
-      ],
-    },
+    grade: corpGrade,
     // 신청 목록: "수락 및 납품 등록" 단계(ACCEPTED·DELIVERED)이면서 아직 생산자금을 한 번도 신청하지 않은 발주만
     applicable: received
       .filter((o) => ['ACCEPTED', 'DELIVERED'].includes(o.status) && !o.loan)

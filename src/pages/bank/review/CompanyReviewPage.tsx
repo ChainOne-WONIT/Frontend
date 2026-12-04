@@ -12,7 +12,6 @@ import {
   TSection,
   TTag,
   TTitle,
-  TWarn,
   TWindow,
   type TTone,
 } from '../../../components/terminal';
@@ -108,10 +107,6 @@ export function CompanyReviewPage() {
           </select>
         </TField>
       </TCond>
-      <TWarn>
-        실제 서비스라면 신용정보원, 국세청 조회로 채워지는 값입니다. 데모에서는 가상 데이터를 넣어
-        두고 여기서 고칩니다. 수정하면 기록이 남습니다.
-      </TWarn>
 
       {loading && !data ? (
         <TLoading />

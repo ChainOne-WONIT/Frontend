@@ -241,10 +241,45 @@ export interface CounterpartyLimit {
   appliedAt?: string;
 }
 
+/**
+ * 기업 한도 신청 상태.
+ * NONE = 아직 신청 안 함, REVIEW = 은행 심사 중, APPROVED = 심사 완료,
+ * REAPPLYING = 심사 완료 뒤 현재 발주 데이터로 재신청해 다시 심사 중 (이전 결과는 그대로 보임)
+ */
+export type CorpLimitStatus = 'NONE' | 'REVIEW' | 'APPROVED' | 'REAPPLYING';
+
+/** 기업 화면의 신용위험 평가 등급 (등급마다 지원 가능 한도가 다름) */
+export type CorpRiskLabel = '안정' | '관심' | '주의';
+
+export interface CorpLimitApplication {
+  status: CorpLimitStatus;
+  /** 신청 번호 (심사 화면에서 찾을 때 씀) */
+  applicationId?: string;
+  /** 신청일 (YYYY-MM-DD) */
+  appliedAt?: string;
+  /** 기업 한도 최대 금액 (원) */
+  maxAmount: number;
+  /**
+   * 심사 결과 지원 가능 한도 (원, 심사 완료 뒤에만).
+   * 신용위험 점수가 낮을수록 많습니다: 최대 금액 × (100 − 점수)%, 천만 원 단위 반올림
+   */
+  approvedAmount?: number;
+  /** 지원 가능 한도를 정할 때 쓴 신용위험 점수 (0~100) */
+  approvedScore?: number;
+  /** 심사 완료일 (YYYY-MM-DD) */
+  approvedAt?: string;
+  /** 재신청일 (YYYY-MM-DD, 재신청한 경우만) */
+  reappliedAt?: string;
+  /** 심사 근거로 쓴 발주 데이터 (신청·재신청 시점의 받은 발주 기준) */
+  basis?: { orderCount: number; orderAmount: number; asOf: string };
+}
+
 export interface FundOverview {
+  /** 우리 회사의 기업 한도 신청 상태 */
+  limitApplication: CorpLimitApplication;
   limits: CounterpartyLimit[];
   grade: {
-    label: '안정' | '관찰' | '제외';
+    label: CorpRiskLabel;
     /** 추정 부실확률 (%) */
     pd: number;
     /** 신용위험 점수 0~100 (높을수록 위험) */
@@ -315,6 +350,8 @@ export type ReviewStatus = 'REVIEW' | 'KODIT_REVIEW' | 'APPROVED' | 'EXCLUDED';
 export type GradeLabel = '안정' | '관찰' | '제외';
 
 /** 협력사가 거래 상대(발주처)별로 낸 한도 신청 */
+export type ReviewKind = 'NEW' | 'RE';
+
 export interface ReviewApplication {
   id: string;
   companyId: string;
@@ -325,6 +362,13 @@ export interface ReviewApplication {
   /** 예측 부실확률 (%) */
   pd: number;
   status: ReviewStatus;
+  /**
+   * 신청 기업의 현재 위험 단계 (리스크 레이더 기준).
+   * 신규 심사는 아직 심사한 적이 없어 등급이 없으므로 null (화면에는 "없음")
+   */
+  riskStage: AlertStage | null;
+  /** 심사 구분: NEW = 신규 심사, RE = 재심사 (기업이 한도를 재신청한 경우) */
+  reviewKind: ReviewKind;
   /** 승인된 한도 */
   amount?: number;
   expireAt?: string;
@@ -407,6 +451,22 @@ export interface ReviewApplications {
 /** 상세 조회 사유. 상세를 열 때마다 조회 기록에 남습니다. */
 export type ViewReason = '한도 심사' | '신보 승인 결과 입력' | '사후 점검' | '고객 문의 대응';
 
+/** 신청 기업이 과거에 주고받은 발주 (심사 참고용) */
+export interface PastOrder {
+  orderId: string;
+  /** 수주 = 신청 기업이 받은 발주, 발주 = 신청 기업이 낸 발주 */
+  direction: '수주' | '발주';
+  counterparty: string;
+  item: string;
+  amount: number;
+  dueDate: string;
+  /** 지급 완료일 (반려·취소면 처리일) */
+  closedAt: string;
+  status: Extract<OrderStatus, 'COMPLETED' | 'REJECTED' | 'CANCELED'>;
+  /** 납기 대비 납품 지연일 (0이면 납기 안) */
+  delayDays: number;
+}
+
 export interface ReviewDetail extends ReviewApplication {
   account: string;
   consentCount: number;
@@ -421,7 +481,13 @@ export interface ReviewDetail extends ReviewApplication {
     /** 등급 기준 (운영 설정값): 안정 기준 미만 / 제외 기준 이상 */
     stableBelow: number;
     excludeFrom: number;
+    /** 신용위험 점수 0~100 (높을수록 위험). 0~39 안정 · 40~69 관심 · 70~100 주의 */
+    score: number;
+    /** 점수 구간에 따른 신용위험 평가 등급 (기업 화면과 같은 기준) */
+    riskLabel: CorpRiskLabel;
   };
+  /** 끝난 발주 내역 (지급 완료·반려·취소). 진행 중인 발주는 체인 조회(GET /api/chains)로 봅니다. */
+  pastOrders: PastOrder[];
   /** 근거 발주 */
   order: {
     id: string;

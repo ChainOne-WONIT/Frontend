@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { getFund, increaseLoan, requestLoan } from '../../api/corp';
-import type { FundOverview, LimitStatus } from '../../api/types';
+import { USE_MOCK } from '../../api/client';
+import {
+  applyCorpLimit,
+  completeCorpLimitReviewDemo,
+  getFund,
+  reapplyCorpLimit,
+  increaseLoan,
+  requestLoan,
+} from '../../api/corp';
+import type { CorpLimitApplication, CorpRiskLabel, FundOverview } from '../../api/types';
 import { Icon } from '../../components/Icon';
 import { RiskGauge } from '../../components/RiskGauge';
 import { Card, ErrorBox, Loading, Note, Pill } from '../../components/ui';
@@ -10,19 +18,287 @@ import { won, type PillTone } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
 import { LoanApplyModal } from './LoanApplyModal';
 
-const LIMIT_LABEL: Record<LimitStatus, [string, PillTone]> = {
-  APPROVED: ['승인', 'ok'],
-  KODIT_REVIEW: ['신보 심사 중', 'warn'],
-  REVIEW: ['심사 중', 'warn'],
-  EXCLUDED: ['제외', 'bad'],
-  NONE: ['미신청', 'gray'],
+const GRADE_TONE: Record<CorpRiskLabel, PillTone> = {
+  안정: 'ok',
+  관심: 'warn',
+  주의: 'bad',
 };
 
-const GRADE_TONE: Record<FundOverview['grade']['label'], PillTone> = {
-  안정: 'ok',
-  관찰: 'warn',
-  제외: 'bad',
-};
+/** 신용위험 평가 카드: 게이지, 등급, 추정 부실확률, 판정 근거 */
+function RiskCard({ grade }: { grade: FundOverview['grade'] }) {
+  return (
+    <Card title="신용위험 평가" className="risk-card">
+      <RiskGauge score={grade.score} />
+      <div className="risk__summary">
+        <Pill tone={GRADE_TONE[grade.label]}>{grade.label}</Pill>
+        <span>
+          추정 부실확률 <b>{grade.pd}%</b>
+        </span>
+      </div>
+      <ul className="risk__reasons">
+        {grade.reasons.map((r) => (
+          <li key={r.text} className={`risk__reason risk__reason--${r.kind}`}>
+            <Icon name={r.kind === 'warn' ? 'alert' : 'check'} size={17} />
+            {r.text}
+          </li>
+        ))}
+      </ul>
+      <div style={{ marginTop: 14 }}>
+        <Note>등급은 본인과 은행만 봅니다. 거래처에는 보이지 않습니다.</Note>
+      </div>
+    </Card>
+  );
+}
+
+/** 심사 완료 뒤 기업 한도: 신용위험 점수가 낮을수록 지원 가능 한도가 많아집니다. 옆에 한도 재신청 버튼 */
+function ApprovedLimitCard({
+  application,
+  onChanged,
+}: {
+  application: CorpLimitApplication;
+  onChanged: () => void;
+}) {
+  const [sending, setSending] = useState(false);
+  const [err, setErr] = useState('');
+  const approved = application.approvedAmount ?? 0;
+  const score = application.approvedScore ?? 0;
+  const pct = Math.round((approved / (application.maxAmount || 1)) * 100);
+  const reapplying = application.status === 'REAPPLYING';
+
+  const reapply = async () => {
+    setSending(true);
+    setErr('');
+    try {
+      await reapplyCorpLimit();
+      onChanged();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : '재신청하지 못했습니다.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <Card
+      title="기업 한도"
+      right={
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Pill tone="ok">심사 완료</Pill>
+          <button
+            type="button"
+            className="btn btn--primary btn--sm"
+            disabled={reapplying || sending}
+            onClick={reapply}
+          >
+            {reapplying ? '재신청 중' : sending ? '재신청하는 중…' : '한도 재신청'}
+          </button>
+        </div>
+      }
+    >
+      <div className="small muted">지원 가능 한도</div>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, margin: '4px 0 12px' }}>
+        <b className="num" style={{ fontSize: 40, color: 'var(--blue)' }}>
+          {won(approved)}
+        </b>
+        <span className="muted" style={{ fontSize: 16 }}>
+          / 최대 {won(application.maxAmount)}
+        </span>
+      </div>
+      <div className="bar">
+        <i style={{ width: `${pct}%` }} />
+      </div>
+      <div className="small muted" style={{ marginTop: 6 }}>
+        최대 한도의 {pct}%
+      </div>
+
+      <div
+        style={{
+          marginTop: 20,
+          padding: '14px 16px',
+          borderRadius: 12,
+          background: '#f4f7fb',
+          lineHeight: 1.7,
+        }}
+      >
+        <div style={{ fontWeight: 700 }}>지원 가능 한도 산정</div>
+        <div className="num">
+          최대 {won(application.maxAmount)} × (100 − 신용위험 점수 <b>{score}</b>)% ={' '}
+          <b style={{ color: 'var(--blue)' }}>{won(approved)}</b>
+        </div>
+        <div className="small muted">
+          신용위험 점수가 낮을수록 지원 가능 한도가 많아집니다. (천만 원 단위 반올림)
+        </div>
+      </div>
+
+      {application.basis && (
+        <div className="small muted" style={{ marginTop: 12 }}>
+          심사 근거 발주: 받은 발주 {application.basis.orderCount}건 · 금액 합{' '}
+          {won(application.basis.orderAmount)} ({application.basis.asOf} 기준)
+        </div>
+      )}
+
+      {reapplying && (
+        <div style={{ marginTop: 12 }}>
+          <Note tone="warn">
+            {application.reappliedAt}에 재신청했습니다. 현재 발주 데이터를 근거로 신용평가를 다시
+            진행하고 있으며, 심사가 끝나면 한도가 새로 정해집니다. 그동안은 지금 한도가 그대로
+            적용됩니다.
+          </Note>
+        </div>
+      )}
+      {err && (
+        <div style={{ marginTop: 12 }}>
+          <Note tone="bad">{err}</Note>
+        </div>
+      )}
+
+      <div className="small muted" style={{ marginTop: 14 }}>
+        신청 번호 {application.applicationId} · 신청일 {application.appliedAt} · 심사 완료일{' '}
+        {application.approvedAt}
+      </div>
+    </Card>
+  );
+}
+
+/** [시연용] 왼쪽 아래 고정 패널: 은행 심사가 이어지기 전까지 심사 완료를 대신 처리합니다. */
+function DemoReviewPanel({ onDone }: { onDone: () => void }) {
+  const [sending, setSending] = useState(false);
+  const complete = async (label: CorpRiskLabel) => {
+    setSending(true);
+    try {
+      await completeCorpLimitReviewDemo(label);
+      onDone();
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        left: 24,
+        bottom: 24,
+        zIndex: 50,
+        background: '#fff',
+        border: '1px dashed #9aa7b8',
+        borderRadius: 12,
+        boxShadow: '0 6px 20px rgba(0,0,0,.12)',
+        padding: '12px 14px',
+      }}
+    >
+      <div className="small muted" style={{ marginBottom: 8 }}>
+        시연용 · 심사 완료 처리 (백엔드 연결 전까지, 등급마다 점수가 다름)
+      </div>
+      <div style={{ display: 'flex', gap: 6 }}>
+        {(['안정', '관심', '주의'] as const).map((label) => (
+          <button
+            key={label}
+            type="button"
+            className="btn btn--outline btn--sm"
+            disabled={sending}
+            onClick={() => complete(label)}
+          >
+            {label}으로 완료
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** 기업 한도: 신청 전에는 큰 신청 버튼, 신청 뒤에는 심사 중 안내, 심사 완료·재신청 중에는 한도와 신용위험 평가 */
+function LimitApplyPanel({
+  application,
+  grade,
+  onChanged,
+}: {
+  application: CorpLimitApplication;
+  grade: FundOverview['grade'];
+  onChanged: () => void;
+}) {
+  const [sending, setSending] = useState(false);
+  const [err, setErr] = useState('');
+
+  const apply = async () => {
+    setSending(true);
+    setErr('');
+    try {
+      await applyCorpLimit();
+      onChanged();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : '신청하지 못했습니다.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const box = {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    minHeight: 360,
+    textAlign: 'center',
+  } as const;
+
+  if (application.status === 'APPROVED' || application.status === 'REAPPLYING') {
+    return (
+      <>
+        <div className="grid-side">
+          <ApprovedLimitCard application={application} onChanged={onChanged} />
+          <RiskCard grade={grade} />
+        </div>
+        {USE_MOCK && application.status === 'REAPPLYING' && <DemoReviewPanel onDone={onChanged} />}
+      </>
+    );
+  }
+
+  if (application.status === 'REVIEW') {
+    return (
+      <>
+        <Card>
+          <div style={box}>
+            <span style={{ color: 'var(--amber)' }}>
+              <Icon name="clock" size={56} />
+            </span>
+            <div style={{ fontSize: 28, fontWeight: 700 }}>기업 한도 심사 중</div>
+            <Pill tone="warn">심사 중</Pill>
+            <p className="muted" style={{ margin: 0, fontSize: 16, lineHeight: 1.6 }}>
+              우리은행이 기업 한도 신청을 심사하고 있습니다.
+              <br />
+              심사가 끝나면 이 화면에서 결과를 확인할 수 있습니다.
+            </p>
+            <div className="small muted">
+              신청 번호 {application.applicationId} · 신청일 {application.appliedAt}
+            </div>
+          </div>
+        </Card>
+        {USE_MOCK && <DemoReviewPanel onDone={onChanged} />}
+      </>
+    );
+  }
+
+  return (
+    <Card>
+      <div style={box}>
+        <p className="muted" style={{ margin: 0, fontSize: 16, lineHeight: 1.6 }}>
+          기업 한도를 받으면 수락한 발주를 근거로 생산자금을 빌릴 수 있습니다.
+        </p>
+        <button
+          type="button"
+          className="btn btn--primary"
+          style={{ fontSize: 22, fontWeight: 700, padding: '22px 56px', borderRadius: 14 }}
+          disabled={sending}
+          onClick={apply}
+        >
+          {sending ? '신청하는 중…' : '기업 한도 신청하기'}
+        </button>
+        {err && <Note tone="bad">{err}</Note>}
+      </div>
+    </Card>
+  );
+}
 
 export type FundView = 'apply' | 'loans' | 'limits';
 
@@ -33,8 +309,8 @@ const VIEW_HEAD: Record<FundView, { title: string; sub: string }> = {
   },
   loans: { title: '대출 현황', sub: '실행된 생산자금 대출과 만기·상환 상태를 확인합니다.' },
   limits: {
-    title: '거래 상대별 한도',
-    sub: '발주처마다 신용보증기금 보증으로 정해진 한도와, 우리 회사의 신용위험 평가를 봅니다.',
+    title: '기업 한도 신청',
+    sub: '기업 한도를 신청하면 우리은행 심사를 거쳐 한도가 정해집니다.',
   },
 };
 
@@ -85,90 +361,11 @@ export function FundPage({ view }: { view: FundView }) {
       )}
 
       {view === 'limits' && (
-        <div className="grid-side">
-          <Card title="거래 상대별 한도">
-            <ul className="list">
-              {data.limits.map((l) => {
-                const [label, tone] = LIMIT_LABEL[l.status];
-                return (
-                  <li key={l.counterpartyId} className="list__item">
-                    <div className="list__main">
-                      <div className="list__title">
-                        {l.counterpartyName} 거래용 한도{' '}
-                        {l.status !== 'NONE' && <Pill tone={tone}>{label}</Pill>}
-                      </div>
-                      {l.status === 'APPROVED' ? (
-                        <>
-                          <div className="list__sub">
-                            신보 승인 한도 <b>{won(l.amount)}</b>
-                            {l.approvedRate != null && (
-                              <>
-                                {' '}
-                                · 승인 비율 발주금액의{' '}
-                                <b style={{ color: 'var(--blue)' }}>{l.approvedRate}%</b> (최대 80%)
-                              </>
-                            )}
-                          </div>
-                          <div className="list__sub">
-                            사용 {won(l.used)} · 잔액 <b>{won((l.amount ?? 0) - (l.used ?? 0))}</b>{' '}
-                            · 보증 만료 {l.expireAt}
-                          </div>
-                          <div className="bar" style={{ marginTop: 8 }}>
-                            <i
-                              style={{
-                                width: `${Math.round(((l.used ?? 0) / (l.amount || 1)) * 100)}%`,
-                              }}
-                            />
-                          </div>
-                        </>
-                      ) : l.status === 'NONE' ? (
-                        <div className="list__sub">
-                          수락된 발주가 있어 한도를 신청할 수 있습니다.
-                        </div>
-                      ) : (
-                        <div className="list__sub">
-                          신청일 {l.appliedAt} · 신용보증기금 보증 심사 중
-                        </div>
-                      )}
-                    </div>
-                    {l.status === 'NONE' && (
-                      <button
-                        type="button"
-                        className="btn btn--primary btn--sm"
-                        onClick={() => alert('한도 신청 화면은 백엔드 연결 후 이어서 만듭니다.')}
-                      >
-                        한도 신청
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
-
-          <Card title="신용위험 평가" className="risk-card">
-            <RiskGauge score={data.grade.score} />
-            <div className="risk__summary">
-              <Pill tone={GRADE_TONE[data.grade.label]}>{data.grade.label}</Pill>
-              <span>
-                추정 부실확률 <b>{data.grade.pd}%</b>
-              </span>
-            </div>
-            <ul className="risk__reasons">
-              {data.grade.reasons.map((r) => (
-                <li key={r.text} className={`risk__reason risk__reason--${r.kind}`}>
-                  <Icon name={r.kind === 'warn' ? 'alert' : 'check'} size={17} />
-                  {r.text}
-                </li>
-              ))}
-            </ul>
-            <div style={{ marginTop: 14 }}>
-              <Note>
-                등급은 본인과 은행만 봅니다. 거래처에는 보이지 않고, 대출 금액을 깎지 않습니다.
-              </Note>
-            </div>
-          </Card>
-        </div>
+        <LimitApplyPanel
+          application={data.limitApplication}
+          grade={data.grade}
+          onChanged={reload}
+        />
       )}
 
       {view === 'apply' && (

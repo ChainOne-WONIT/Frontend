@@ -11,6 +11,8 @@ import type {
   Chain,
   ChainQuery,
   ChainTier,
+  CorpRiskLabel,
+  PastOrder,
   AlertStage,
   OrderStatus,
   BankSummary,
@@ -220,9 +222,11 @@ function gradeOf(pd: number): GradeLabel {
 }
 
 // ---------- 한도 신청 ----------
-const applications: ReviewApplication[] = [
+/** 위험 단계(riskStage)는 조회할 때 리스크 레이더 결과로 채웁니다. */
+const applications: Omit<ReviewApplication, 'riskStage'>[] = [
   {
     id: 'LA-31',
+    reviewKind: 'NEW',
     companyId: 'C',
     companyName: '동진산업(주)',
     counterpartyName: '청운테크(주)',
@@ -232,6 +236,7 @@ const applications: ReviewApplication[] = [
   },
   {
     id: 'LA-32',
+    reviewKind: 'RE',
     companyId: 'D',
     companyName: '대광금속(주)',
     counterpartyName: '에이스정밀(주)',
@@ -241,6 +246,7 @@ const applications: ReviewApplication[] = [
   },
   {
     id: 'LA-29',
+    reviewKind: 'NEW',
     companyId: 'B',
     companyName: '청운테크(주)',
     counterpartyName: '에이스정밀(주)',
@@ -250,6 +256,7 @@ const applications: ReviewApplication[] = [
   },
   {
     id: 'LA-27',
+    reviewKind: 'NEW',
     companyId: 'A',
     companyName: '에이스정밀(주)',
     counterpartyName: '한성모터스(주)',
@@ -261,6 +268,7 @@ const applications: ReviewApplication[] = [
   },
   {
     id: 'LA-22',
+    reviewKind: 'NEW',
     companyId: 'X',
     companyName: '한성모터스(주)',
     counterpartyName: '대한오토(주)',
@@ -272,6 +280,7 @@ const applications: ReviewApplication[] = [
   },
   {
     id: 'LA-18',
+    reviewKind: 'NEW',
     companyId: 'X',
     companyName: '한성모터스(주)',
     counterpartyName: '미래모빌리티(주)',
@@ -283,6 +292,7 @@ const applications: ReviewApplication[] = [
   },
   {
     id: 'LA-20',
+    reviewKind: 'NEW',
     companyId: 'E',
     companyName: '세진테크(주)',
     counterpartyName: '청운테크(주)',
@@ -292,6 +302,21 @@ const applications: ReviewApplication[] = [
     excludeReason: '세금 체납',
   },
 ];
+
+/**
+ * 신청 기업의 현재 위험 단계: 신규 심사는 아직 심사 전이라 등급 없음(null).
+ * 재심사는 리스크 레이더에 잡힌 기업이면 그 단계, 아니면 정상.
+ */
+function withRisk(list: Omit<ReviewApplication, 'riskStage'>[]): ReviewApplication[] {
+  const alerts = computeAlerts();
+  return list.map((a) => ({
+    ...a,
+    riskStage:
+      a.reviewKind === 'NEW'
+        ? null
+        : (alerts.find((al) => al.companyName === a.companyName)?.stage ?? '정상'),
+  }));
+}
 
 interface Extra {
   account: string;
@@ -362,13 +387,129 @@ const extras: Record<string, Extra> = {
   },
 };
 
+/** 신청 기업이 과거에 주고받은 발주 (지급 완료·반려·취소) */
+const PAST_ORDERS: Record<string, PastOrder[]> = {
+  '동진산업(주)': [
+    {
+      orderId: 'PO-0871',
+      direction: '수주',
+      counterparty: '청운테크(주)',
+      item: '브래킷 가공',
+      amount: 85_000_000,
+      dueDate: '2026-06-30',
+      closedAt: '2026-07-22',
+      status: 'COMPLETED',
+      delayDays: 9,
+    },
+    {
+      orderId: 'PO-0794',
+      direction: '수주',
+      counterparty: '청운테크(주)',
+      item: '볼트 체결부',
+      amount: 60_000_000,
+      dueDate: '2026-04-15',
+      closedAt: '2026-05-08',
+      status: 'COMPLETED',
+      delayDays: 14,
+    },
+    {
+      orderId: 'PO-0702',
+      direction: '수주',
+      counterparty: '청운테크(주)',
+      item: '브래킷 가공',
+      amount: 40_000_000,
+      dueDate: '2026-02-20',
+      closedAt: '2026-02-24',
+      status: 'CANCELED',
+      delayDays: 0,
+    },
+  ],
+  '대광금속(주)': [
+    {
+      orderId: 'PO-0912',
+      direction: '수주',
+      counterparty: '한성모터스(주)',
+      item: '프레스 금형 부품',
+      amount: 210_000_000,
+      dueDate: '2026-08-31',
+      closedAt: '2026-09-15',
+      status: 'COMPLETED',
+      delayDays: 0,
+    },
+    {
+      orderId: 'PO-0915',
+      direction: '발주',
+      counterparty: '세림소재(주)',
+      item: '냉연 강판',
+      amount: 80_000_000,
+      dueDate: '2026-08-10',
+      closedAt: '2026-08-28',
+      status: 'COMPLETED',
+      delayDays: 0,
+    },
+    {
+      orderId: 'PO-0833',
+      direction: '수주',
+      counterparty: '한성모터스(주)',
+      item: '프레스 금형 부품',
+      amount: 180_000_000,
+      dueDate: '2026-05-31',
+      closedAt: '2026-06-18',
+      status: 'COMPLETED',
+      delayDays: 2,
+    },
+  ],
+  '청운테크(주)': [
+    {
+      orderId: 'PO-0868',
+      direction: '수주',
+      counterparty: '에이스정밀(주)',
+      item: '전장 하네스',
+      amount: 320_000_000,
+      dueDate: '2026-07-15',
+      closedAt: '2026-08-05',
+      status: 'COMPLETED',
+      delayDays: 3,
+    },
+    {
+      orderId: 'PO-0871',
+      direction: '발주',
+      counterparty: '동진산업(주)',
+      item: '브래킷 가공',
+      amount: 85_000_000,
+      dueDate: '2026-06-30',
+      closedAt: '2026-07-22',
+      status: 'COMPLETED',
+      delayDays: 9,
+    },
+    {
+      orderId: 'PO-0790',
+      direction: '수주',
+      counterparty: '한성모터스(주)',
+      item: '전장 하네스',
+      amount: 150_000_000,
+      dueDate: '2026-04-30',
+      closedAt: '2026-05-02',
+      status: 'REJECTED',
+      delayDays: 0,
+    },
+  ],
+};
+
+/** 예측 부실확률 → 신용위험 점수(0~100, 높을수록 위험)와 기업 화면과 같은 등급 */
+function riskScore(pd: number): { score: number; riskLabel: CorpRiskLabel } {
+  const score = Math.max(0, Math.min(100, Math.round(20 + pd * 5.6)));
+  return { score, riskLabel: score < 40 ? '안정' : score < 70 ? '관심' : '주의' };
+}
+
 function find(id: string) {
   const a = applications.find((x) => x.id === id);
   if (!a) throw new ApiError('신청을 찾을 수 없습니다.', 404, 'NOT_FOUND');
   return a;
 }
 
-function toDetail(a: ReviewApplication): ReviewDetail {
+function toDetail(src: Omit<ReviewApplication, 'riskStage'>): ReviewDetail {
+  const [a] = withRisk([src]);
   const c = companies.find((x) => x.id === a.companyId);
   const e = extras[a.id] ?? {
     account: '-',
@@ -404,7 +545,9 @@ function toDetail(a: ReviewApplication): ReviewDetail {
       factors: e.factors,
       stableBelow: settings.grade.stableBelow,
       excludeFrom: settings.grade.excludeFrom,
+      ...riskScore(a.pd),
     },
+    pastOrders: PAST_ORDERS[a.companyName] ?? [],
     order: e.order,
     chainPath: e.chainPath,
     systemDecision: checks.every((x) => x.ok) && label !== '제외' ? 'PASS' : 'EXCLUDE',
@@ -456,15 +599,19 @@ export function mockReviewDashboard(): Promise<ReviewDashboard> {
       applicationId: open.find((a) => a.companyName === al.companyName)?.id,
     })),
     recentLogs: auditLogs.filter((l) => l.actor === REVIEWER).slice(0, 4),
-    today: applications.filter((a) => a.status === 'REVIEW' || a.status === 'KODIT_REVIEW'),
+    today: withRisk(
+      applications.filter((a) => a.status === 'REVIEW' || a.status === 'KODIT_REVIEW'),
+    ),
   });
 }
 
 export function mockReviewApplications(): Promise<ReviewApplications> {
   return mockDelay({
     asOf: AS_OF,
-    pending: applications.filter((a) => a.status === 'REVIEW' || a.status === 'KODIT_REVIEW'),
-    done: applications.filter((a) => a.status === 'APPROVED' || a.status === 'EXCLUDED'),
+    pending: withRisk(
+      applications.filter((a) => a.status === 'REVIEW' || a.status === 'KODIT_REVIEW'),
+    ),
+    done: withRisk(applications.filter((a) => a.status === 'APPROVED' || a.status === 'EXCLUDED')),
   });
 }
 
@@ -477,6 +624,26 @@ export function mockReviewDetail(id: string, reason: ViewReason): Promise<Review
       content: `심사 상세 조회 (사유: ${reason})`,
       target: `${a.id} ${a.companyName}`,
     });
+    return mockDelay(toDetail(a));
+  } catch (e) {
+    return Promise.reject(e);
+  }
+}
+
+/** 신용보증기금에 신청 기업 데이터 보내기: 심사 중(REVIEW)인 신청만, 보내면 신보 심사 중 */
+export function mockSendToKodit(id: string): Promise<ReviewDetail> {
+  try {
+    const a = find(id);
+    if (a.status !== 'REVIEW')
+      throw new ApiError('이미 신용보증기금에 보낸 신청입니다.', 409, 'ALREADY_SENT');
+    a.status = 'KODIT_REVIEW';
+    addAudit({
+      actor: REVIEWER,
+      kind: '처리',
+      content: '신용보증기금에 기업 데이터 제출',
+      target: `${a.id} ${a.companyName}`,
+    });
+    markMessageHandled('review', `review-${a.id}`);
     return mockDelay(toDetail(a));
   } catch (e) {
     return Promise.reject(e);

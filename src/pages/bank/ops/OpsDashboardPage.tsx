@@ -10,7 +10,6 @@ import {
   TSection,
   TTag,
   TTitle,
-  TWarn,
 } from '../../../components/terminal';
 import { useAsync } from '../../../lib/useAsync';
 import { SignupReasonWindow } from './OpsReason';
@@ -38,10 +37,6 @@ export function OpsDashboardPage() {
           </button>
         }
       />
-      <TWarn>
-        가입 신청 상세는 조회 사유를 입력한 뒤에 열리며, 가입 신청 조회와 승인·반려 내역은 처리·조회
-        기록에 남습니다.
-      </TWarn>
 
       {loading && !data ? (
         <TLoading />
