@@ -1,36 +1,23 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getReviewDashboard } from '../../../api/bank';
-import type { ReviewApplication, ReviewStatus } from '../../../api/types';
+import type { ReviewApplication } from '../../../api/types';
 import {
-  TCond,
   TError,
-  TField,
   TFKeys,
   TKV,
   TLoading,
   TSection,
   TTag,
   TTitle,
-  TWarn,
-  type TTone,
 } from '../../../components/terminal';
 import { downloadCsv } from '../../../lib/csv';
 import { useAsync } from '../../../lib/useAsync';
+import { useFKeys } from '../../../lib/useFKeys';
 import { ReviewReasonWindow } from './ReviewReason';
-import { GRADE_TONE, REVIEW_STATUS_LABEL } from './review-format';
+import { pendingLabel, pendingTone, stageText, stageTone } from './review-format';
 
 const eok = (n: number) => (n / 1e8).toFixed(1);
-const STATUS_TONE = {
-  REVIEW: 'warn',
-  KODIT_REVIEW: 'violet',
-  APPROVED: 'ok',
-  EXCLUDED: 'bad',
-} as const;
-const gradeOf = (pd: number) => (pd < 4 ? '안정' : pd >= 8 ? '제외' : '관찰');
-
-type Filter = { kind: '' | ReviewStatus; from: string; to: string; name: string };
-const EMPTY: Filter = { kind: '', from: '2026-11-01', to: '', name: '' };
 
 /** [R0100] 심사 대시보드 (단말형) */
 export function ReviewDashboardPage() {
@@ -38,24 +25,14 @@ export function ReviewDashboardPage() {
   const { data, error, loading, reload } = useAsync(getReviewDashboard, [], {
     refreshOnChange: true,
   });
-  const [draft, setDraft] = useState<Filter>(EMPTY);
-  const [filter, setFilter] = useState<Filter>(EMPTY);
   const [selected, setSelected] = useState<string | null>(null);
   const [target, setTarget] = useState<ReviewApplication | null>(null);
 
-  const list = (data?.today ?? []).filter(
-    (a) =>
-      (!filter.kind || a.status === filter.kind) &&
-      (!filter.from || a.appliedAt >= filter.from) &&
-      (!filter.to || a.appliedAt <= filter.to) &&
-      (!filter.name || a.companyName.includes(filter.name.trim())),
-  );
+  const list = data?.today ?? [];
   const sel = list.find((a) => a.id === selected) ?? list[0];
 
-  const search = () => {
-    setFilter(draft);
-    reload();
-  };
+  // 검색 조건 줄이 없으므로, 툴바 [조회]와 F2는 화면을 다시 불러옵니다.
+  useFKeys({ F2: reload });
 
   return (
     <>
@@ -74,45 +51,6 @@ export function ReviewDashboardPage() {
           </button>
         }
       />
-      <TCond onSearch={search} onReset={() => setDraft(EMPTY)}>
-        <TField label="조회구분">
-          <select
-            className="tf"
-            value={draft.kind}
-            onChange={(e) => setDraft({ ...draft, kind: e.target.value as Filter['kind'] })}
-          >
-            <option value="">전체</option>
-            <option value="REVIEW">심사 중</option>
-            <option value="KODIT_REVIEW">신보 심사 중</option>
-          </select>
-        </TField>
-        <TField label="신청기간">
-          <input
-            className="tf"
-            type="date"
-            value={draft.from}
-            onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-          />
-          ~
-          <input
-            className="tf"
-            type="date"
-            value={draft.to}
-            onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-          />
-        </TField>
-        <TField label="기업명">
-          <input
-            className="tf"
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          />
-        </TField>
-      </TCond>
-      <TWarn>
-        상세 화면은 조회 사유를 입력한 뒤에 열리며, 모든 조회는 처리·조회 기록에 남습니다. 자동
-        평가만으로 거절을 확정하지 않습니다.
-      </TWarn>
 
       {loading && !data ? (
         <TLoading />
@@ -175,20 +113,15 @@ export function ReviewDashboardPage() {
             ]}
           />
 
-          <TSection
-            title="심사 대기 목록"
-            right={`총 ${list.length}건 · 행을 두 번 누르면 상세(조회 사유 입력)`}
-          />
+          <TSection title="심사 대기 목록" right={`총 ${list.length}건 · 행을 두 번 누르면 상세`} />
           <table className="tt-table">
             <thead>
               <tr>
                 <th>순번</th>
                 <th>신청번호</th>
                 <th>신청기업</th>
-                <th>거래상대 (발주처)</th>
                 <th>신청일</th>
-                <th>예측부실확률</th>
-                <th>등급</th>
+                <th>현재 등급</th>
                 <th>상태</th>
                 <th>처리</th>
               </tr>
@@ -196,7 +129,7 @@ export function ReviewDashboardPage() {
             <tbody>
               {list.length === 0 && (
                 <tr className="tt-empty">
-                  <td colSpan={9}>조건에 맞는 신청이 없습니다.</td>
+                  <td colSpan={7}>조건에 맞는 신청이 없습니다.</td>
                 </tr>
               )}
               {list.map((a, i) => (
@@ -209,14 +142,12 @@ export function ReviewDashboardPage() {
                   <td className="c">{i + 1}</td>
                   <td className="c">{a.id}</td>
                   <td>{a.companyName}</td>
-                  <td>{a.counterpartyName}</td>
                   <td className="c">{a.appliedAt}</td>
-                  <td className="r">{a.pd}%</td>
                   <td className="c">
-                    <TTag tone={GRADE_TONE[gradeOf(a.pd)] as TTone}>{gradeOf(a.pd)}</TTag>
+                    <TTag tone={stageTone(a.riskStage)}>{stageText(a.riskStage)}</TTag>
                   </td>
                   <td className="c">
-                    <TTag tone={STATUS_TONE[a.status]}>{REVIEW_STATUS_LABEL[a.status]}</TTag>
+                    <TTag tone={pendingTone(a)}>{pendingLabel(a)}</TTag>
                   </td>
                   <td className="act">
                     <button type="button" className="tb tb--sm" onClick={() => setTarget(a)}>
@@ -337,14 +268,13 @@ export function ReviewDashboardPage() {
                 fkey: 'F9',
                 onClick: () =>
                   downloadCsv('심사대기목록.csv', [
-                    ['신청번호', '신청기업', '거래상대', '신청일', '예측부실확률', '상태'],
+                    ['신청번호', '신청기업', '신청일', '현재 등급', '상태'],
                     ...list.map((a) => [
                       a.id,
                       a.companyName,
-                      a.counterpartyName,
                       a.appliedAt,
-                      `${a.pd}%`,
-                      REVIEW_STATUS_LABEL[a.status],
+                      stageText(a.riskStage),
+                      pendingLabel(a),
                     ]),
                   ]),
               },

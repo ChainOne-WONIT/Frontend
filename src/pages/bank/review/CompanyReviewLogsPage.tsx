@@ -10,7 +10,6 @@ import {
   TLoading,
   TSection,
   TTitle,
-  TWarn,
 } from '../../../components/terminal';
 import { downloadCsv } from '../../../lib/csv';
 import { useScreenActive } from '../../../lib/screen-active';
@@ -95,7 +94,6 @@ export function CompanyReviewLogsPage() {
           />
         </TField>
       </TCond>
-      <TWarn>기업 심사 정보를 고치면 자동으로 남는 기록입니다. 삭제하거나 고칠 수 없습니다.</TWarn>
 
       {loading && !data ? (
         <TLoading />

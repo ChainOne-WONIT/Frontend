@@ -11,7 +11,6 @@ import {
   TSection,
   TTag,
   TTitle,
-  TWarn,
 } from '../../../components/terminal';
 import { downloadCsv } from '../../../lib/csv';
 import { won } from '../../../lib/format';
@@ -62,10 +61,6 @@ export function PaymentDelaysPage() {
           <input className="tf" value={draft} onChange={(e) => setDraft(e.target.value)} />
         </TField>
       </TCond>
-      <TWarn>
-        지급 예정일이 지났는데 받는 기업이 "받지 못함"을 누른 발주입니다. 지급 지연은 내는 기업의
-        리스크 경보 신호로 더해집니다.
-      </TWarn>
 
       {loading && !data ? (
         <TLoading />

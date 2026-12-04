@@ -76,10 +76,6 @@ export function SignupApprovalsPage() {
           <input className="tf" value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} />
         </TField>
       </TCond>
-      <TWarn>
-        협력사가 직접 가입하면 운영 담당이 확인하고 승인합니다. 원청 계정은 은행이 발급합니다.
-        반려하려면 사유가 필요합니다.
-      </TWarn>
 
       {loading && !data ? (
         <TLoading />

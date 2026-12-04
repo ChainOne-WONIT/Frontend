@@ -4,6 +4,8 @@ import type {
   CompanyPublicDetail,
   CompanyPublicInfo,
   CorpHome,
+  CorpLimitApplication,
+  CorpRiskLabel,
   Counterparty,
   CreateOrderRequest,
   FundOverview,
@@ -75,6 +77,27 @@ export function getCounterparties(): Promise<Counterparty[]> {
 export function getFund(): Promise<FundOverview> {
   if (USE_MOCK) return mock.mockFund();
   return request('GET', '/api/funds');
+}
+
+/** 기업 한도 신청 — POST /api/funds/limit-applications (신청하면 은행 심사 대기로 들어감) */
+export function applyCorpLimit(): Promise<CorpLimitApplication> {
+  if (USE_MOCK) return mock.mockApplyCorpLimit();
+  return request('POST', '/api/funds/limit-applications');
+}
+
+/** 기업 한도 재신청 — POST /api/funds/limit-applications/reapply (현재 발주 데이터로 신용평가를 다시 받음) */
+export function reapplyCorpLimit(): Promise<CorpLimitApplication> {
+  if (USE_MOCK) return mock.mockReapplyCorpLimit();
+  return request('POST', '/api/funds/limit-applications/reapply');
+}
+
+/**
+ * [시연용] 기업 한도 심사 완료 처리. 은행 심사 화면과 백엔드가 이어지기 전까지만 씁니다.
+ * 목업 모드에서만 동작합니다.
+ */
+export function completeCorpLimitReviewDemo(label: CorpRiskLabel): Promise<CorpLimitApplication> {
+  if (USE_MOCK) return mock.mockCompleteCorpLimitReview(label);
+  return Promise.reject(new Error('시연용 기능은 목업 모드에서만 쓸 수 있습니다.'));
 }
 
 /** 생산자금 신청 — POST /api/funds/loans { orderId, amount } (amount: 원, 신청 가능 금액 이하) */

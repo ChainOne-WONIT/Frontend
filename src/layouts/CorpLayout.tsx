@@ -25,7 +25,7 @@ const MENU: (MenuLink & { sub?: MenuLink[] })[] = [
     sub: [
       { to: '/corp/fund', label: '생산자금 신청', end: true },
       { to: '/corp/fund/loans', label: '대출 현황' },
-      { to: '/corp/fund/limits', label: '거래 상대별 한도' },
+      { to: '/corp/fund/limits', label: '기업 한도 신청' },
     ],
   },
   {

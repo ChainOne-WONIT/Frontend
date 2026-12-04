@@ -12,7 +12,6 @@ import {
   TSection,
   TTag,
   TTitle,
-  TWarn,
   type TTone,
 } from '../../../components/terminal';
 import { downloadCsv } from '../../../lib/csv';
@@ -55,7 +54,7 @@ type ChainRow = Chain['rows'][number];
  * 앞쪽(그 기업이 받은 발주)과 뒤쪽(그 기업이 낸 발주)을 나란히 보여 줍니다.
  * 중간 기업(예: 1차)이면 양쪽이 모두 채워지고, 시작 기업·끝 기업이면 한쪽만 채워집니다.
  */
-function NodeDetail({
+export function NodeDetail({
   chain,
   node,
   name,
@@ -299,9 +298,6 @@ export function TerminalChainPage({ view = 'both' }: { view?: ChainPageView }) {
               : '※ 검색한 기업이 들어 있는 체인 모두'}
         </span>
       </TCond>
-      <TWarn>
-        수락된 발주를 회사끼리 이어 자동으로 만든 체인입니다. 심사와 여신 담당만 전체를 봅니다.
-      </TWarn>
 
       {loading && !data ? (
         <TLoading />

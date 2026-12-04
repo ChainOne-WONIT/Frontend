@@ -12,7 +12,6 @@ import {
   TSection,
   TTag,
   TTitle,
-  TWarn,
 } from '../../../components/terminal';
 import { downloadCsv } from '../../../lib/csv';
 import { useAsync } from '../../../lib/useAsync';
@@ -83,11 +82,6 @@ export function RiskAlertsPage() {
           />
         </TField>
       </TCond>
-      <TWarn>
-        {data
-          ? `지급 지연 ${data.weights.payDelay}, 상환 지연 ${data.weights.repayDelay}, 발주 급감 ${data.weights.orderDrop}, 납품 지연 ${data.weights.deliveryDelay}, 이벤트 ${data.weights.event}점을 더해 단계를 정합니다. 부도·회생 신청·휴폐업은 바로 경보.`
-          : '신호별 점수를 더해 경보 단계를 정합니다.'}
-      </TWarn>
 
       {loading && !data ? (
         <TLoading />

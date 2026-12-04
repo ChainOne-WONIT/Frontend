@@ -12,7 +12,6 @@ import {
   TSection,
   TTag,
   TTitle,
-  TWarn,
 } from '../../../components/terminal';
 import { downloadCsv } from '../../../lib/csv';
 import { won } from '../../../lib/format';
@@ -62,10 +61,6 @@ export function LoanDashboardPage() {
           <input className="tf" value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} />
         </TField>
       </TCond>
-      <TWarn>
-        대출·경보 상세는 조회 사유를 입력한 뒤에 열리며, 모든 조회는 처리·조회 기록에 남습니다.
-        자동으로 한도를 줄이거나 대출을 막지 않습니다.
-      </TWarn>
 
       {loading && !data ? (
         <TLoading />
