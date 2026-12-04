@@ -1,7 +1,13 @@
 import { Fragment, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { getChains, getReviewDetail, sendToKodit } from '../../../api/bank';
-import type { Chain, CorpRiskLabel, ReviewDetail, ViewReason } from '../../../api/types';
+import type {
+  Chain,
+  GradeStatus,
+  ReviewDetail,
+  ReviewStatus,
+  ViewReason,
+} from '../../../api/types';
 import {
   TError,
   TFKeys,
@@ -24,14 +30,17 @@ import {
   STAGE_KEY,
 } from './review-format';
 import './terminal-chain.css';
+import { CORP_GRADE_LABEL, isBankReview } from '../../../lib/status';
 
 const LIST = '/bank/review/applications';
-const RS_TONE = {
-  REVIEW: 'warn',
-  KODIT_REVIEW: 'warn',
+const RS_TONE: Record<ReviewStatus, TTone> = {
+  SUBMITTED: 'warn',
+  REVIEWING: 'warn',
+  PENDING_GUARANTEE: 'warn',
   APPROVED: 'ok',
-  EXCLUDED: 'bad',
-} as const;
+  BANK_REJECTED: 'bad',
+  GUARANTEE_REJECTED: 'bad',
+};
 const CHECK_SOURCE: Record<string, string> = {
   '현재 연체': '신용정보원',
   '세금 체납': '국세청',
@@ -39,7 +48,7 @@ const CHECK_SOURCE: Record<string, string> = {
   '부도·회생 이력': '법원 공고',
   '수락된 발주': '발주 상태',
 };
-const RISK_TONE: Record<CorpRiskLabel, TTone> = { 안정: 'ok', 관심: 'warn', 주의: 'bad' };
+const RISK_TONE: Record<GradeStatus, TTone> = { STABLE: 'ok', WATCH: 'warn', EXCLUDED: 'bad' };
 /** 신용위험 점수 구간: 0~39 안정(초록) · 40~69 관심(주황) · 70~100 주의(빨강) */
 const SCORE_BANDS = [
   { from: 0, to: 40, color: '#5cb85c' },
@@ -207,7 +216,7 @@ function DetailView({ id, reason }: { id: string; reason: ViewReason }) {
   const [busy, setBusy] = useState(false);
 
   const d: ReviewDetail | undefined = data ?? undefined;
-  const canSend = d?.status === 'REVIEW';
+  const canSend = !!d && isBankReview(d.status);
 
   const send = async () => {
     if (!d) return;
@@ -258,7 +267,7 @@ function DetailView({ id, reason }: { id: string; reason: ViewReason }) {
                   value: (
                     <>
                       {/* 심사 구분(신규 심사·재심사)은 은행 심사 중일 때만 붙입니다. */}
-                      {d.status === 'REVIEW' && (
+                      {isBankReview(d.status) && (
                         <>
                           <TTag tone={REVIEW_KIND_TONE[d.reviewKind]}>
                             {REVIEW_KIND_LABEL[d.reviewKind]}
@@ -321,7 +330,10 @@ function DetailView({ id, reason }: { id: string; reason: ViewReason }) {
                           >
                             {d.grade.score}
                           </b>{' '}
-                          / 100 <TTag tone={RISK_TONE[d.grade.riskLabel]}>{d.grade.riskLabel}</TTag>
+                          / 100{' '}
+                          <TTag tone={RISK_TONE[d.grade.riskLabel]}>
+                            {CORP_GRADE_LABEL[d.grade.riskLabel]}
+                          </TTag>
                         </>
                       ),
                     },
@@ -470,7 +482,7 @@ function DetailView({ id, reason }: { id: string; reason: ViewReason }) {
                     [
                       {
                         label: '신용위험 평가',
-                        value: `${d.grade.score}점 · ${d.grade.riskLabel} · 추정 부실확률 ${d.pd}%`,
+                        value: `${d.grade.score}점 · ${CORP_GRADE_LABEL[d.grade.riskLabel]} · 추정 부실확률 ${d.pd}%`,
                       },
                     ],
                   ]}

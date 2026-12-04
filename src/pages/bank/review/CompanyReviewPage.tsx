@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getCompanyReviews, updateCompanyReview } from '../../../api/bank';
-import type { CompanyReviewInfo, CompanyReviewOverview, GradeLabel } from '../../../api/types';
+import type { CompanyReviewInfo, CompanyReviewOverview, GradeStatus } from '../../../api/types';
 import {
   TCond,
   TError,
@@ -19,6 +19,7 @@ import { downloadCsv } from '../../../lib/csv';
 import { useAsync } from '../../../lib/useAsync';
 import { useFKeys } from '../../../lib/useFKeys';
 import { GRADE_TONE } from './review-format';
+import { GRADE_LABEL } from '../../../lib/status';
 
 type FlagKey = 'overdue' | 'taxArrears' | 'bankruptcy';
 const FLAGS: [FlagKey, string][] = [
@@ -27,7 +28,7 @@ const FLAGS: [FlagKey, string][] = [
   ['bankruptcy', '부도·회생'],
 ];
 
-type Filter = { name: string; grade: '' | GradeLabel; flag: '' | FlagKey };
+type Filter = { name: string; grade: '' | GradeStatus; flag: '' | FlagKey };
 const EMPTY: Filter = { name: '', grade: '', flag: '' };
 
 /** [R0310] 기업 심사 정보: 검색 + 기업별 심사 정보. [수정]을 누르면 수정 창이 뜹니다. */
@@ -87,9 +88,9 @@ export function CompanyReviewPage() {
             onChange={(e) => setDraft({ ...draft, grade: e.target.value as Filter['grade'] })}
           >
             <option value="">전체</option>
-            <option value="안정">안정</option>
-            <option value="관찰">관찰</option>
-            <option value="제외">제외</option>
+            <option value="STABLE">{GRADE_LABEL.STABLE}</option>
+            <option value="WATCH">{GRADE_LABEL.WATCH}</option>
+            <option value="EXCLUDED">{GRADE_LABEL.EXCLUDED}</option>
           </select>
         </TField>
         <TField label="플래그">
@@ -150,7 +151,7 @@ export function CompanyReviewPage() {
                   <td className="c">{i + 1}</td>
                   <td>{c.name}</td>
                   <td className="c">
-                    <TTag tone={GRADE_TONE[c.grade] as TTone}>{c.grade}</TTag>
+                    <TTag tone={GRADE_TONE[c.grade] as TTone}>{GRADE_LABEL[c.grade]}</TTag>
                   </td>
                   <td className="r">{c.years}년</td>
                   <td className="r">{Math.round(c.revenue / 1e8).toLocaleString()}</td>
@@ -217,7 +218,7 @@ export function CompanyReviewPage() {
                     ],
                     ...list.map((c) => [
                       c.name,
-                      c.grade,
+                      GRADE_LABEL[c.grade],
                       c.years,
                       Math.round(c.revenue / 1e8),
                       `${c.debtRatio}%`,
@@ -348,7 +349,7 @@ function EditWindow({
                 label: '등급 · 부실확률',
                 value: (
                   <>
-                    <TTag tone={GRADE_TONE[c.grade] as TTone}>{c.grade}</TTag> {c.pd}%
+                    <TTag tone={GRADE_TONE[c.grade] as TTone}>{GRADE_LABEL[c.grade]}</TTag> {c.pd}%
                   </>
                 ),
               },

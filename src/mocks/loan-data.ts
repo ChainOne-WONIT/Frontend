@@ -15,7 +15,7 @@ export const loans: LoanRecord[] = [
     orderItem: '브래킷 도금',
     counterpartyName: '에이스정밀(주)',
     amount: 320_000_000,
-    status: 'PENDING',
+    status: 'REQUESTED',
     appliedAt: '2026-11-22',
     dueDate: '2027-03-06',
     orderAmount: 400_000_000,
@@ -23,7 +23,7 @@ export const loans: LoanRecord[] = [
     orderStatus: 'ACCEPTED',
     chainPath: ['한성모터스(주)', '에이스정밀(주)', '청운테크(주)'],
     limit: { amount: 500_000_000, used: 0 },
-    grade: '관찰',
+    grade: 'WATCH',
     alertStage: '관심',
     account: '1005-402-551200',
     flags: [
@@ -38,7 +38,7 @@ export const loans: LoanRecord[] = [
     orderItem: '도어 힌지 브래킷',
     counterpartyName: '한성모터스(주)',
     amount: 200_000_000,
-    status: 'PENDING',
+    status: 'REQUESTED',
     appliedAt: '2026-11-23',
     dueDate: '2027-02-28',
     orderAmount: 500_000_000,
@@ -46,7 +46,7 @@ export const loans: LoanRecord[] = [
     orderStatus: 'DELIVERED',
     chainPath: ['한성모터스(주)', '에이스정밀(주)'],
     limit: { amount: 800_000_000, used: 500_000_000 },
-    grade: '안정',
+    grade: 'STABLE',
     alertStage: '정상',
     account: '1005-118-330921',
     flags: [],
@@ -136,7 +136,7 @@ export const loans: LoanRecord[] = [
       orderStatus: 'ACCEPTED',
       chainPath: [counterpartyName, companyName],
       limit: { amount: amount * 2, used: amount },
-      grade: companyName === '동진산업(주)' ? '제외' : '안정',
+      grade: companyName === '동진산업(주)' ? 'EXCLUDED' : 'STABLE',
       alertStage: companyName === '동진산업(주)' ? '주의' : '정상',
       account: '1005-***-******',
       flags: [],
@@ -182,7 +182,7 @@ export const alertBase: (Omit<RiskAlert, 'signals' | 'score' | 'stage' | 'immedi
         distance: 1,
         dependency: 62,
         exposure: 100_000_000,
-        grade: '관찰',
+        grade: 'WATCH',
         risk: 48,
       },
       {
@@ -190,7 +190,7 @@ export const alertBase: (Omit<RiskAlert, 'signals' | 'score' | 'stage' | 'immedi
         distance: 2,
         dependency: 18,
         exposure: 400_000_000,
-        grade: '안정',
+        grade: 'STABLE',
         risk: 14,
       },
       {
@@ -198,7 +198,7 @@ export const alertBase: (Omit<RiskAlert, 'signals' | 'score' | 'stage' | 'immedi
         distance: 3,
         dependency: 5,
         exposure: 1_000_000_000,
-        grade: '안정',
+        grade: 'STABLE',
         risk: 4,
       },
     ],
@@ -222,7 +222,7 @@ export const alertBase: (Omit<RiskAlert, 'signals' | 'score' | 'stage' | 'immedi
         distance: 1,
         dependency: 40,
         exposure: 400_000_000,
-        grade: '안정',
+        grade: 'STABLE',
         risk: 26,
       },
       {
@@ -230,7 +230,7 @@ export const alertBase: (Omit<RiskAlert, 'signals' | 'score' | 'stage' | 'immedi
         distance: 1,
         dependency: 35,
         exposure: 90_000_000,
-        grade: '제외',
+        grade: 'EXCLUDED',
         risk: 22,
       },
       {
@@ -238,7 +238,7 @@ export const alertBase: (Omit<RiskAlert, 'signals' | 'score' | 'stage' | 'immedi
         distance: 2,
         dependency: 8,
         exposure: 1_000_000_000,
-        grade: '안정',
+        grade: 'STABLE',
         risk: 6,
       },
     ],
@@ -286,7 +286,7 @@ export function loanCounts() {
     .filter((l) => l.status === 'EXECUTED' || l.status === 'OVERDUE')
     .reduce((s, l) => s + l.amount, 0);
   return {
-    loanPending: loans.filter((l) => l.status === 'PENDING').length,
+    loanPending: loans.filter((l) => l.status === 'REQUESTED').length,
     alertCompanies: computeAlerts().length,
     /** 이 목록 밖의 대출 잔액(6억 3,000만 원)을 더한 합계 */
     loanBalance: balance + 630_000_000,

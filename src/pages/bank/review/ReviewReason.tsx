@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import type { ReviewApplication, ViewReason } from '../../../api/types';
 import { TKV, TSection, TTag, TWindow } from '../../../components/terminal';
 import { pendingLabel, pendingTone, REVIEW_STATUS_LABEL } from './review-format';
+import { isBankReview, isOpenApplication } from '../../../lib/status';
 
 /**
  * 한도 신청 상세를 열기 전 확인 창.
@@ -16,13 +17,13 @@ export function ReviewReasonWindow({
 }) {
   const navigate = useNavigate();
   const reason: ViewReason =
-    app.status === 'KODIT_REVIEW'
+    app.status === 'PENDING_GUARANTEE'
       ? '신보 승인 결과 입력'
-      : app.status === 'REVIEW'
+      : isBankReview(app.status)
         ? '한도 심사'
         : '사후 점검';
   // 현재 상태: 심사 대기 건은 표와 같이 신규 심사·재심사, 심사가 끝난 건은 승인·제외
-  const pending = app.status === 'REVIEW' || app.status === 'KODIT_REVIEW';
+  const pending = isOpenApplication(app.status);
   const statusTag = pending ? (
     <TTag tone={pendingTone(app)}>{pendingLabel(app)}</TTag>
   ) : (

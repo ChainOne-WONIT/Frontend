@@ -1,22 +1,30 @@
-import type { AlertStage, GradeLabel, ReviewKind, ReviewStatus } from '../../../api/types';
+import type { AlertStage, GradeStatus, ReviewKind, ReviewStatus } from '../../../api/types';
 import type { TTone } from '../../../components/terminal';
 import type { PillTone } from '../../../lib/format';
 
 export const REVIEW_STATUS_LABEL: Record<ReviewStatus, string> = {
-  REVIEW: '심사 중',
-  KODIT_REVIEW: '신보 심사 중',
+  SUBMITTED: '심사 대기',
+  REVIEWING: '심사 중',
+  PENDING_GUARANTEE: '신보 심사 중',
   APPROVED: '승인',
-  EXCLUDED: '제외',
+  BANK_REJECTED: '제외',
+  GUARANTEE_REJECTED: '신보 거절',
 };
 
 export const REVIEW_STATUS_TONE: Record<ReviewStatus, PillTone> = {
-  REVIEW: 'warn',
-  KODIT_REVIEW: 'violet',
+  SUBMITTED: 'warn',
+  REVIEWING: 'warn',
+  PENDING_GUARANTEE: 'violet',
   APPROVED: 'ok',
-  EXCLUDED: 'bad',
+  BANK_REJECTED: 'bad',
+  GUARANTEE_REJECTED: 'bad',
 };
 
-export const GRADE_TONE: Record<GradeLabel, PillTone> = { 안정: 'ok', 관찰: 'warn', 제외: 'bad' };
+export const GRADE_TONE: Record<GradeStatus, PillTone> = {
+  STABLE: 'ok',
+  WATCH: 'warn',
+  EXCLUDED: 'bad',
+};
 
 /** 심사 구분: 처음 신청한 기업은 신규 심사, 한도를 재신청한 기업은 재심사 */
 export const REVIEW_KIND_LABEL: Record<ReviewKind, string> = { NEW: '신규 심사', RE: '재심사' };
@@ -28,9 +36,11 @@ export const REVIEW_KIND_TONE: Record<ReviewKind, TTone> = { NEW: 'blue', RE: 'v
  */
 type PendingLike = { status: ReviewStatus; reviewKind: ReviewKind };
 export const pendingLabel = (a: PendingLike) =>
-  a.status === 'KODIT_REVIEW' ? REVIEW_STATUS_LABEL.KODIT_REVIEW : REVIEW_KIND_LABEL[a.reviewKind];
+  a.status === 'PENDING_GUARANTEE'
+    ? REVIEW_STATUS_LABEL.PENDING_GUARANTEE
+    : REVIEW_KIND_LABEL[a.reviewKind];
 export const pendingTone = (a: PendingLike): TTone =>
-  a.status === 'KODIT_REVIEW' ? 'warn' : REVIEW_KIND_TONE[a.reviewKind];
+  a.status === 'PENDING_GUARANTEE' ? 'warn' : REVIEW_KIND_TONE[a.reviewKind];
 
 /** 기업의 현재 위험 단계 표시 색 */
 export const STAGE_TONE: Record<AlertStage, TTone> = {

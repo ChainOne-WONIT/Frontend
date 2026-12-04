@@ -9,19 +9,20 @@ import {
   increaseLoan,
   requestLoan,
 } from '../../api/corp';
-import type { CorpLimitApplication, CorpRiskLabel, FundOverview } from '../../api/types';
+import type { CorpLimitApplication, GradeStatus, FundOverview } from '../../api/types';
 import { Icon } from '../../components/Icon';
 import { RiskGauge } from '../../components/RiskGauge';
 import { Card, ErrorBox, Loading, Note, Pill } from '../../components/ui';
 import { PageHead } from '../../layouts/CorpLayout';
 import { won, type PillTone } from '../../lib/format';
+import { CORP_GRADE_LABEL } from '../../lib/status';
 import { useAsync } from '../../lib/useAsync';
 import { LoanApplyModal } from './LoanApplyModal';
 
-const GRADE_TONE: Record<CorpRiskLabel, PillTone> = {
-  안정: 'ok',
-  관심: 'warn',
-  주의: 'bad',
+const GRADE_TONE: Record<GradeStatus, PillTone> = {
+  STABLE: 'ok',
+  WATCH: 'warn',
+  EXCLUDED: 'bad',
 };
 
 /** 신용위험 평가 카드: 게이지, 등급, 추정 부실확률, 판정 근거 */
@@ -30,7 +31,7 @@ function RiskCard({ grade }: { grade: FundOverview['grade'] }) {
     <Card title="신용위험 평가" className="risk-card">
       <RiskGauge score={grade.score} />
       <div className="risk__summary">
-        <Pill tone={GRADE_TONE[grade.label]}>{grade.label}</Pill>
+        <Pill tone={GRADE_TONE[grade.label]}>{CORP_GRADE_LABEL[grade.label]}</Pill>
         <span>
           추정 부실확률 <b>{grade.pd}%</b>
         </span>
@@ -186,7 +187,7 @@ function ApprovedLimitCard({
 /** [시연용] 왼쪽 아래 고정 패널: 은행 심사가 이어지기 전까지 심사 완료를 대신 처리합니다. */
 function DemoReviewPanel({ onDone }: { onDone: () => void }) {
   const [sending, setSending] = useState(false);
-  const complete = async (label: CorpRiskLabel) => {
+  const complete = async (label: GradeStatus) => {
     setSending(true);
     try {
       await completeCorpLimitReviewDemo(label);
@@ -213,7 +214,7 @@ function DemoReviewPanel({ onDone }: { onDone: () => void }) {
         시연용 · 심사 완료 처리 (백엔드 연결 전까지, 등급마다 점수가 다름)
       </div>
       <div style={{ display: 'flex', gap: 6 }}>
-        {(['안정', '관심', '주의'] as const).map((label) => (
+        {(['STABLE', 'WATCH', 'EXCLUDED'] as const).map((label) => (
           <button
             key={label}
             type="button"
@@ -221,7 +222,7 @@ function DemoReviewPanel({ onDone }: { onDone: () => void }) {
             disabled={sending}
             onClick={() => complete(label)}
           >
-            {label}으로 완료
+            {CORP_GRADE_LABEL[label]}으로 완료
           </button>
         ))}
       </div>
@@ -277,7 +278,7 @@ function LimitApplyPanel({
     );
   }
 
-  if (application.status === 'REVIEW') {
+  if (application.status === 'REVIEWING') {
     return (
       <>
         <Card>

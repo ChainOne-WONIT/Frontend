@@ -1,5 +1,6 @@
 /* 은행 백오피스(심사) 목업 데이터와 동작. 모든 기업·거래 데이터는 가상입니다. */
 import { ApiError, mockDelay } from '../api/client';
+import { isBankReview, isOpenApplication, isRejected } from '../lib/status';
 import type {
   BankLoginResponse,
   BankMessage,
@@ -11,7 +12,7 @@ import type {
   Chain,
   ChainQuery,
   ChainTier,
-  CorpRiskLabel,
+  GradeStatus,
   PastOrder,
   AlertStage,
   OrderStatus,
@@ -23,7 +24,6 @@ import type {
   CompanyReviewLogView,
   CompanyReviewOverview,
   CompanyReviewPatch,
-  GradeLabel,
   KoditResultRequest,
   ReviewApplication,
   ReviewApplications,
@@ -106,7 +106,7 @@ const companies: CompanyReviewInfo[] = [
   {
     id: 'X',
     name: '한성모터스(주)',
-    grade: '안정',
+    grade: 'STABLE',
     years: 28,
     revenue: 164_000_000_000,
     totalDebt: 115_000_000_000,
@@ -121,7 +121,7 @@ const companies: CompanyReviewInfo[] = [
   {
     id: 'A',
     name: '에이스정밀(주)',
-    grade: '안정',
+    grade: 'STABLE',
     years: 14,
     revenue: 12_000_000_000,
     totalDebt: 8_000_000_000,
@@ -136,7 +136,7 @@ const companies: CompanyReviewInfo[] = [
   {
     id: 'B',
     name: '청운테크(주)',
-    grade: '관찰',
+    grade: 'WATCH',
     years: 7,
     revenue: 3_800_000_000,
     totalDebt: 2_100_000_000,
@@ -151,7 +151,7 @@ const companies: CompanyReviewInfo[] = [
   {
     id: 'C',
     name: '동진산업(주)',
-    grade: '제외',
+    grade: 'EXCLUDED',
     years: 3,
     revenue: 900_000_000,
     totalDebt: 1_700_000_000,
@@ -166,7 +166,7 @@ const companies: CompanyReviewInfo[] = [
   {
     id: 'D',
     name: '대광금속(주)',
-    grade: '안정',
+    grade: 'STABLE',
     years: 11,
     revenue: 6_400_000_000,
     totalDebt: 4_500_000_000,
@@ -216,9 +216,9 @@ const editLogs: CompanyReviewLog[] = [
 ];
 
 /** 예측 부실확률로 등급: 안정 기준 미만 안정 · 제외 기준 이상 제외 · 그 사이 관찰 (운영 설정값) */
-function gradeOf(pd: number): GradeLabel {
+function gradeOf(pd: number): GradeStatus {
   const g = settings.grade;
-  return pd < g.stableBelow ? '안정' : pd >= g.excludeFrom ? '제외' : '관찰';
+  return pd < g.stableBelow ? 'STABLE' : pd >= g.excludeFrom ? 'EXCLUDED' : 'WATCH';
 }
 
 // ---------- 한도 신청 ----------
@@ -232,7 +232,7 @@ const applications: Omit<ReviewApplication, 'riskStage'>[] = [
     counterpartyName: '청운테크(주)',
     appliedAt: '2026-11-20',
     pd: 9.4,
-    status: 'REVIEW',
+    status: 'SUBMITTED',
   },
   {
     id: 'LA-32',
@@ -242,7 +242,7 @@ const applications: Omit<ReviewApplication, 'riskStage'>[] = [
     counterpartyName: '에이스정밀(주)',
     appliedAt: '2026-11-22',
     pd: 3.1,
-    status: 'REVIEW',
+    status: 'SUBMITTED',
   },
   {
     id: 'LA-29',
@@ -252,7 +252,7 @@ const applications: Omit<ReviewApplication, 'riskStage'>[] = [
     counterpartyName: '에이스정밀(주)',
     appliedAt: '2026-11-18',
     pd: 5.3,
-    status: 'KODIT_REVIEW',
+    status: 'PENDING_GUARANTEE',
   },
   {
     id: 'LA-27',
@@ -298,7 +298,7 @@ const applications: Omit<ReviewApplication, 'riskStage'>[] = [
     counterpartyName: '청운테크(주)',
     appliedAt: '2026-10-05',
     pd: 4.6,
-    status: 'EXCLUDED',
+    status: 'BANK_REJECTED',
     excludeReason: '세금 체납',
   },
 ];
@@ -497,9 +497,9 @@ const PAST_ORDERS: Record<string, PastOrder[]> = {
 };
 
 /** 예측 부실확률 → 신용위험 점수(0~100, 높을수록 위험)와 기업 화면과 같은 등급 */
-function riskScore(pd: number): { score: number; riskLabel: CorpRiskLabel } {
+function riskScore(pd: number): { score: number; riskLabel: GradeStatus } {
   const score = Math.max(0, Math.min(100, Math.round(20 + pd * 5.6)));
-  return { score, riskLabel: score < 40 ? '안정' : score < 70 ? '관심' : '주의' };
+  return { score, riskLabel: score < 40 ? 'STABLE' : score < 70 ? 'WATCH' : 'EXCLUDED' };
 }
 
 function find(id: string) {
@@ -531,7 +531,7 @@ function toDetail(src: Omit<ReviewApplication, 'riskStage'>): ReviewDetail {
     { label: '세금 체납', ok: !c?.taxArrears },
     { label: '휴·폐업', ok: !c?.closed },
     { label: '부도·회생 이력', ok: !c?.bankruptcy },
-    { label: '수락된 발주', ok: e.order.status !== 'PENDING' || a.status !== 'REVIEW' },
+    { label: '수락된 발주', ok: e.order.status !== 'PENDING' || !isBankReview(a.status) },
   ];
   const label = gradeOf(a.pd);
   return {
@@ -550,7 +550,7 @@ function toDetail(src: Omit<ReviewApplication, 'riskStage'>): ReviewDetail {
     pastOrders: PAST_ORDERS[a.companyName] ?? [],
     order: e.order,
     chainPath: e.chainPath,
-    systemDecision: checks.every((x) => x.ok) && label !== '제외' ? 'PASS' : 'EXCLUDE',
+    systemDecision: checks.every((x) => x.ok) && label !== 'EXCLUDED' ? 'PASS' : 'EXCLUDE',
     decision: e.decision,
   };
 }
@@ -564,9 +564,7 @@ export function bankSummary(): BankSummary {
   const approved = applications.filter((a) => a.status === 'APPROVED');
   return {
     counts: {
-      reviewPending: applications.filter(
-        (a) => a.status === 'REVIEW' || a.status === 'KODIT_REVIEW',
-      ).length,
+      reviewPending: applications.filter((a) => isOpenApplication(a.status)).length,
       loanPending: loanCounts().loanPending,
       alertCompanies: loanCounts().alertCompanies,
       signupPending: signupApps.filter((s) => s.status === 'PENDING').length,
@@ -581,11 +579,11 @@ export function bankSummary(): BankSummary {
 
 export function mockReviewDashboard(): Promise<ReviewDashboard> {
   const today = nowStamp().slice(0, 10);
-  const open = applications.filter((a) => a.status === 'REVIEW' || a.status === 'KODIT_REVIEW');
+  const open = applications.filter((a) => isOpenApplication(a.status));
   return mockDelay({
     asOf: AS_OF,
     ...bankSummary(),
-    koditPending: applications.filter((a) => a.status === 'KODIT_REVIEW').length,
+    koditPending: applications.filter((a) => a.status === 'PENDING_GUARANTEE').length,
     todayDone: auditLogs.filter(
       (l) => l.actor === REVIEWER && l.kind === '처리' && l.at.startsWith(today),
     ).length,
@@ -599,19 +597,15 @@ export function mockReviewDashboard(): Promise<ReviewDashboard> {
       applicationId: open.find((a) => a.companyName === al.companyName)?.id,
     })),
     recentLogs: auditLogs.filter((l) => l.actor === REVIEWER).slice(0, 4),
-    today: withRisk(
-      applications.filter((a) => a.status === 'REVIEW' || a.status === 'KODIT_REVIEW'),
-    ),
+    today: withRisk(applications.filter((a) => isOpenApplication(a.status))),
   });
 }
 
 export function mockReviewApplications(): Promise<ReviewApplications> {
   return mockDelay({
     asOf: AS_OF,
-    pending: withRisk(
-      applications.filter((a) => a.status === 'REVIEW' || a.status === 'KODIT_REVIEW'),
-    ),
-    done: withRisk(applications.filter((a) => a.status === 'APPROVED' || a.status === 'EXCLUDED')),
+    pending: withRisk(applications.filter((a) => isOpenApplication(a.status))),
+    done: withRisk(applications.filter((a) => a.status === 'APPROVED' || isRejected(a.status))),
   });
 }
 
@@ -634,9 +628,9 @@ export function mockReviewDetail(id: string, reason: ViewReason): Promise<Review
 export function mockSendToKodit(id: string): Promise<ReviewDetail> {
   try {
     const a = find(id);
-    if (a.status !== 'REVIEW')
+    if (!isBankReview(a.status))
       throw new ApiError('이미 신용보증기금에 보낸 신청입니다.', 409, 'ALREADY_SENT');
-    a.status = 'KODIT_REVIEW';
+    a.status = 'PENDING_GUARANTEE';
     addAudit({
       actor: REVIEWER,
       kind: '처리',
@@ -654,7 +648,7 @@ export function mockReviewDecision(id: string, req: ReviewDecisionRequest): Prom
   try {
     const a = find(id);
     const d = toDetail(a);
-    if (a.status !== 'REVIEW')
+    if (!isBankReview(a.status))
       throw new ApiError('이미 판정한 신청입니다.', 409, 'ALREADY_DECIDED');
     if (req.result !== d.systemDecision && !req.reason?.trim())
       throw new ApiError(
@@ -686,9 +680,9 @@ export function mockReviewDecision(id: string, req: ReviewDecisionRequest): Prom
     // 판정을 확정하면 이 신청의 알림은 처리한 것으로 봅니다. 신보 결과는 신보 회신이 온 뒤 목록에서 입력합니다.
     markMessageHandled('review', `review-${a.id}`);
     if (req.result === 'PASS') {
-      a.status = 'KODIT_REVIEW';
+      a.status = 'PENDING_GUARANTEE';
     } else {
-      a.status = 'EXCLUDED';
+      a.status = 'BANK_REJECTED';
       a.excludeReason =
         req.reason?.trim() || d.checks.find((c) => !c.ok)?.label || `예측 부실확률 ${a.pd}%`;
     }
@@ -701,7 +695,7 @@ export function mockReviewDecision(id: string, req: ReviewDecisionRequest): Prom
 export function mockKoditResult(id: string, req: KoditResultRequest): Promise<ReviewDetail> {
   try {
     const a = find(id);
-    if (a.status !== 'KODIT_REVIEW')
+    if (a.status !== 'PENDING_GUARANTEE')
       throw new ApiError('신보 심사 중인 신청이 아닙니다.', 409, 'INVALID_STATE');
     if (req.approved) {
       if (!req.amount || req.amount <= 0)
@@ -710,8 +704,8 @@ export function mockKoditResult(id: string, req: KoditResultRequest): Promise<Re
       a.amount = req.amount;
       a.expireAt = req.expireAt || addYear(today());
     } else {
-      a.status = 'EXCLUDED';
-      a.excludeReason = req.reason?.trim() || '신보 거절';
+      a.status = 'GUARANTEE_REJECTED';
+      a.excludeReason = req.reason?.trim() || undefined;
     }
     addAudit({
       actor: REVIEWER,
@@ -979,13 +973,13 @@ function workMessages(role: BankRole): BankMessage[] {
   if (role === 'review') {
     const alerted = new Map(computeAlerts().map((a) => [a.companyName, a]));
     return applications
-      .filter((a) => a.status === 'REVIEW' || a.status === 'KODIT_REVIEW')
+      .filter((a) => isOpenApplication(a.status))
       .map((a) => {
         const al = alerted.get(a.companyName);
         return {
           id: `review-${a.id}`,
           at: a.appliedAt,
-          tag: a.status === 'REVIEW' ? '심사 대기' : '신보 결과 입력',
+          tag: isBankReview(a.status) ? '심사 대기' : '신보 결과 입력',
           urgent: !!al,
           title: `${a.id} ${a.companyName}`,
           detail: `한도 신청 · 발주처 ${a.counterpartyName}${al ? ` · 리스크 ${al.stage}` : ''}`,
@@ -1028,7 +1022,7 @@ function workMessages(role: BankRole): BankMessage[] {
       })),
       // 승인하거나 보류하면 처리한 것이므로 승인 대기만 알립니다.
       ...loans
-        .filter((l) => l.status === 'PENDING')
+        .filter((l) => l.status === 'REQUESTED')
         .map((l) => ({
           id: `loan-${l.id}`,
           at: l.appliedAt,

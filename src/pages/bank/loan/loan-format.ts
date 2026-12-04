@@ -2,7 +2,7 @@ import type { AlertStage, LoanStatus } from '../../../api/types';
 import type { TTone } from '../../../components/terminal';
 
 export const LOAN_STATUS_LABEL: Record<LoanStatus, string> = {
-  PENDING: '승인 대기',
+  REQUESTED: '승인 대기',
   HOLD: '보류',
   EXECUTED: '실행',
   OVERDUE: '연체',
@@ -10,7 +10,7 @@ export const LOAN_STATUS_LABEL: Record<LoanStatus, string> = {
 };
 
 export const LOAN_STATUS_TONE: Record<LoanStatus, TTone> = {
-  PENDING: 'warn',
+  REQUESTED: 'warn',
   HOLD: 'gray',
   EXECUTED: 'blue',
   OVERDUE: 'bad',

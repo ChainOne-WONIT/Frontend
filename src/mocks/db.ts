@@ -7,7 +7,7 @@ import type {
   CompanyPublicDetail,
   CompanyPublicInfo,
   CorpLimitApplication,
-  CorpRiskLabel,
+  GradeStatus,
   Counterparty,
   CreateOrderRequest,
   FundOverview,
@@ -754,9 +754,9 @@ function corpLimitBasis(): NonNullable<CorpLimitApplication['basis']> {
 }
 
 /** 등급별 신용위험 평가 예시 (심사 결과 시연 버튼으로 고른 등급이 화면에 나옵니다) */
-const CORP_GRADE_PRESETS: Record<CorpRiskLabel, FundOverview['grade']> = {
-  안정: {
-    label: '안정',
+const CORP_GRADE_PRESETS: Record<GradeStatus, FundOverview['grade']> = {
+  STABLE: {
+    label: 'STABLE',
     pd: 1.2,
     score: 28,
     reasons: [
@@ -765,8 +765,8 @@ const CORP_GRADE_PRESETS: Record<CorpRiskLabel, FundOverview['grade']> = {
       { text: '업력 28년, 연체 없이 거래를 이어 오고 있습니다.', kind: 'good' },
     ],
   },
-  관심: {
-    label: '관심',
+  WATCH: {
+    label: 'WATCH',
     pd: 4.8,
     score: 52,
     reasons: [
@@ -775,8 +775,8 @@ const CORP_GRADE_PRESETS: Record<CorpRiskLabel, FundOverview['grade']> = {
       { text: '최근 1년 연체 기록은 없습니다.', kind: 'good' },
     ],
   },
-  주의: {
-    label: '주의',
+  EXCLUDED: {
+    label: 'EXCLUDED',
     pd: 9.6,
     score: 74,
     reasons: [
@@ -789,7 +789,7 @@ const CORP_GRADE_PRESETS: Record<CorpRiskLabel, FundOverview['grade']> = {
 
 /** 우리 회사의 기업 한도 신청 상태와 신용위험 평가 (새로고침하면 미신청으로 돌아갑니다) */
 let corpLimitApplication: Omit<CorpLimitApplication, 'maxAmount'> = { status: 'NONE' };
-let corpGrade: FundOverview['grade'] = CORP_GRADE_PRESETS['안정'];
+let corpGrade: FundOverview['grade'] = CORP_GRADE_PRESETS.STABLE;
 
 function corpLimitView(): CorpLimitApplication {
   const approved =
@@ -813,7 +813,7 @@ export function mockApplyCorpLimit(): Promise<CorpLimitApplication> {
     );
   }
   corpLimitApplication = {
-    status: 'REVIEW',
+    status: 'REVIEWING',
     applicationId: `LA-${today().replaceAll('-', '')}-01`,
     appliedAt: today(),
     basis: corpLimitBasis(),
@@ -845,8 +845,8 @@ export function mockReapplyCorpLimit(): Promise<CorpLimitApplication> {
  * 지원 가능 한도는 그 점수에 반비례해 정합니다. 신청·재신청 심사 모두 여기서 끝냅니다.
  * 은행 심사 화면이 이어지기 전까지 기업 화면에서 결과를 보기 위해 씁니다.
  */
-export function mockCompleteCorpLimitReview(label: CorpRiskLabel): Promise<CorpLimitApplication> {
-  if (corpLimitApplication.status !== 'REVIEW' && corpLimitApplication.status !== 'REAPPLYING') {
+export function mockCompleteCorpLimitReview(label: GradeStatus): Promise<CorpLimitApplication> {
+  if (corpLimitApplication.status !== 'REVIEWING' && corpLimitApplication.status !== 'REAPPLYING') {
     return Promise.reject(new ApiError('심사 중인 기업 한도 신청이 없습니다.', 409, 'NO_REVIEW'));
   }
   corpGrade = CORP_GRADE_PRESETS[label];
@@ -886,7 +886,7 @@ export function mockFund(): Promise<FundOverview> {
       {
         counterpartyId: 'H',
         counterpartyName: '한빛오토텍(주)',
-        status: 'KODIT_REVIEW',
+        status: 'PENDING_GUARANTEE',
         appliedAt: '2026-11-18',
       },
       { counterpartyId: 'S', counterpartyName: '세원기공(주)', status: 'NONE' },

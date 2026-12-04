@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getReviewApplications } from '../../../api/bank';
+import { isBankReview } from '../../../lib/status';
 import type { AlertStage, ReviewApplication, ReviewKind, ReviewStatus } from '../../../api/types';
 import {
   TCond,
@@ -23,11 +24,14 @@ import {
   pendingTone,
   stageText,
   stageTone,
+  REVIEW_STATUS_LABEL,
 } from './review-format';
 
-/** 심사 완료 결과: 승인은 신보 심사 결과에 따른 한도 금액(1억~30억), 제외는 사유 */
+/** 심사 완료 결과: 승인은 신보 심사 결과에 따른 한도 금액(1억~30억), 은행 제외·신보 거절은 사유 */
 const resultText = (a: ReviewApplication) =>
-  a.status === 'APPROVED' ? won(a.amount) : `제외 · ${a.excludeReason ?? '신보 거절'}`;
+  a.status === 'APPROVED'
+    ? won(a.amount)
+    : `${REVIEW_STATUS_LABEL[a.status]}${a.excludeReason ? ` · ${a.excludeReason}` : ''}`;
 const resultCell = (a: ReviewApplication) =>
   a.status === 'APPROVED' ? <b>{won(a.amount)}</b> : <TTag tone="bad">{resultText(a)}</TTag>;
 
@@ -62,8 +66,8 @@ const matchPending = (a: ReviewApplication, f: PendingFilter) =>
     (f.scope === 'stage'
       ? (a.riskStage ?? NO_STAGE) === f.value
       : f.value === KODIT
-        ? a.status === 'KODIT_REVIEW'
-        : a.status === 'REVIEW' && a.reviewKind === f.value));
+        ? a.status === 'PENDING_GUARANTEE'
+        : isBankReview(a.status) && a.reviewKind === f.value));
 
 /** 신청기간 + 신청기업 입력 (심사 대기·심사 완료 공용) */
 function PeriodFields<T extends Period>({ draft, set }: { draft: T; set: (v: T) => void }) {
@@ -115,8 +119,8 @@ export function ReviewApplicationsPage() {
   // 건수 요약은 검색 조건과 관계없이 전체 건수를 보여 줍니다.
   // 신규 심사·재심사는 은행 심사 중인 건만, 신보에 보낸 건은 신보 심사 중으로 따로 셉니다.
   const countKind = (k: ReviewKind) =>
-    (data?.pending ?? []).filter((a) => a.status === 'REVIEW' && a.reviewKind === k).length;
-  const countKodit = (data?.pending ?? []).filter((a) => a.status === 'KODIT_REVIEW').length;
+    (data?.pending ?? []).filter((a) => isBankReview(a.status) && a.reviewKind === k).length;
+  const countKodit = (data?.pending ?? []).filter((a) => a.status === 'PENDING_GUARANTEE').length;
   const countDone = (s: ReviewStatus) => (data?.done ?? []).filter((a) => a.status === s).length;
 
   const row = (a: ReviewApplication, i: number, result: boolean) => (
@@ -176,7 +180,7 @@ export function ReviewApplicationsPage() {
                 },
                 {
                   label: '제외',
-                  value: countDone('EXCLUDED'),
+                  value: countDone('BANK_REJECTED') + countDone('GUARANTEE_REJECTED'),
                   right: true,
                   strong: true,
                   tone: 'bad',

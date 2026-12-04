@@ -67,7 +67,7 @@ export function mockLoanDashboard(): Promise<LoanDashboard> {
   return mockDelay({
     asOf: AS_OF,
     ...bankSummary(),
-    pendingLoans: loans.filter((l) => l.status === 'PENDING').map(toRow),
+    pendingLoans: loans.filter((l) => l.status === 'REQUESTED').map(toRow),
     alerts: computeAlerts(),
   });
 }
@@ -76,8 +76,8 @@ export function mockLoanDashboard(): Promise<LoanDashboard> {
 export function mockLoans(): Promise<LoanList> {
   return mockDelay({
     asOf: AS_OF,
-    pending: loans.filter((l) => l.status === 'PENDING').map(toRow),
-    loans: loans.filter((l) => l.status !== 'PENDING').map(toRow),
+    pending: loans.filter((l) => l.status === 'REQUESTED').map(toRow),
+    loans: loans.filter((l) => l.status !== 'REQUESTED').map(toRow),
     paymentDelays,
   });
 }
@@ -118,7 +118,7 @@ export function mockCheckLoanFlag(id: string, flagId: string): Promise<LoanDetai
 export function mockApproveLoan(id: string): Promise<LoanDetail> {
   try {
     const l = findLoan(id);
-    if (l.status !== 'PENDING' && l.status !== 'HOLD')
+    if (l.status !== 'REQUESTED' && l.status !== 'HOLD')
       throw new ApiError('승인할 수 있는 대출이 아닙니다.', 409, 'INVALID_STATE');
     l.status = 'EXECUTED';
     l.executedAt = today();
@@ -143,7 +143,7 @@ export function mockHoldLoan(id: string, reason: string): Promise<LoanDetail> {
   try {
     if (!reason.trim()) throw new ApiError('보류 사유를 입력해 주세요.', 400, 'REASON_REQUIRED');
     const l = findLoan(id);
-    if (l.status !== 'PENDING')
+    if (l.status !== 'REQUESTED')
       throw new ApiError('승인 대기 중인 대출만 보류할 수 있습니다.', 409, 'INVALID_STATE');
     l.status = 'HOLD';
     l.holdReason = reason.trim();
