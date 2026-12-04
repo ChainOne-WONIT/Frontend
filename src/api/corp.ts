@@ -5,7 +5,7 @@ import type {
   CompanyPublicInfo,
   CorpHome,
   CorpLimitApplication,
-  CorpRiskLabel,
+  GradeStatus,
   Counterparty,
   CreateOrderRequest,
   FundOverview,
@@ -95,7 +95,7 @@ export function reapplyCorpLimit(): Promise<CorpLimitApplication> {
  * [시연용] 기업 한도 심사 완료 처리. 은행 심사 화면과 백엔드가 이어지기 전까지만 씁니다.
  * 목업 모드에서만 동작합니다.
  */
-export function completeCorpLimitReviewDemo(label: CorpRiskLabel): Promise<CorpLimitApplication> {
+export function completeCorpLimitReviewDemo(label: GradeStatus): Promise<CorpLimitApplication> {
   if (USE_MOCK) return mock.mockCompleteCorpLimitReview(label);
   return Promise.reject(new Error('시연용 기능은 목업 모드에서만 쓸 수 있습니다.'));
 }

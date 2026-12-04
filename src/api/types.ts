@@ -115,7 +115,7 @@ export interface OrderHistory {
 export interface OrderLoan {
   id: string;
   amount: number;
-  status: 'EXECUTED' | 'REPAID' | 'PENDING' | 'HOLD';
+  status: LoanStatus;
   executedAt?: string;
   dueDate?: string;
   repaidAt?: string;
@@ -232,7 +232,21 @@ export interface CorpHome {
 }
 
 // ---------- 생산자금 ----------
-export type LimitStatus = 'APPROVED' | 'KODIT_REVIEW' | 'REVIEW' | 'EXCLUDED' | 'NONE';
+/**
+ * 한도 신청 상태 (백엔드 LimitApplicationStatus와 같음).
+ * SUBMITTED 심사 대기 · REVIEWING 은행 심사 중 · PENDING_GUARANTEE 신보 심사 중 ·
+ * BANK_REJECTED 은행 제외 · GUARANTEE_REJECTED 신보 거절 · APPROVED 승인
+ */
+export type LimitApplicationStatus =
+  | 'SUBMITTED'
+  | 'REVIEWING'
+  | 'PENDING_GUARANTEE'
+  | 'BANK_REJECTED'
+  | 'GUARANTEE_REJECTED'
+  | 'APPROVED';
+
+/** 거래 상대별 한도 상태: 한도 신청 상태, 신청 전(수락된 발주만 있음)이면 NONE */
+export type LimitStatus = LimitApplicationStatus | 'NONE';
 
 export interface CounterpartyLimit {
   counterpartyId: string;
@@ -249,13 +263,17 @@ export interface CounterpartyLimit {
 
 /**
  * 기업 한도 신청 상태.
- * NONE = 아직 신청 안 함, REVIEW = 은행 심사 중, APPROVED = 심사 완료,
+ * NONE = 아직 신청 안 함, REVIEWING = 은행 심사 중, APPROVED = 심사 완료,
  * REAPPLYING = 심사 완료 뒤 현재 발주 데이터로 재신청해 다시 심사 중 (이전 결과는 그대로 보임)
  */
-export type CorpLimitStatus = 'NONE' | 'REVIEW' | 'APPROVED' | 'REAPPLYING';
+export type CorpLimitStatus = 'NONE' | 'REVIEWING' | 'APPROVED' | 'REAPPLYING';
 
-/** 기업 화면의 신용위험 평가 등급 (등급마다 지원 가능 한도가 다름) */
-export type CorpRiskLabel = '안정' | '관심' | '주의';
+/**
+ * 신용 등급 (백엔드 GradeStatus와 같음): STABLE · WATCH · EXCLUDED.
+ * 화면 문구는 은행 화면이 안정·관찰·제외, 기업 화면이 안정·관심·주의입니다 (lib/status.ts).
+ * 기업 한도는 등급마다 지원 가능 한도가 다릅니다.
+ */
+export type GradeStatus = 'STABLE' | 'WATCH' | 'EXCLUDED';
 
 export interface CorpLimitApplication {
   status: CorpLimitStatus;
@@ -290,7 +308,7 @@ export interface FundOverview {
   limitApplication: CorpLimitApplication;
   limits: CounterpartyLimit[];
   grade: {
-    label: CorpRiskLabel;
+    label: GradeStatus;
     /** 추정 부실확률 (%) */
     pd: number;
     /** 신용위험 점수 0~100 (높을수록 위험) */
@@ -356,9 +374,8 @@ export interface MyInfo {
 }
 
 // ---------- 은행 · 심사 ----------
-/** 심사 중 · 신보 심사 중 · 승인 · 제외 */
-export type ReviewStatus = 'REVIEW' | 'KODIT_REVIEW' | 'APPROVED' | 'EXCLUDED';
-export type GradeLabel = '안정' | '관찰' | '제외';
+/** 심사 화면의 한도 신청 상태 (백엔드 LimitApplicationStatus) */
+export type ReviewStatus = LimitApplicationStatus;
 
 /** 협력사가 거래 상대(발주처)별로 낸 한도 신청 */
 export type ReviewKind = 'NEW' | 'RE';
@@ -486,7 +503,7 @@ export interface ReviewDetail extends ReviewApplication {
   checks: { label: string; ok: boolean }[];
   /** ② 등급 (모델) */
   grade: {
-    label: GradeLabel;
+    label: GradeStatus;
     /** 판정에 크게 영향을 준 항목. delta > 0 이면 위험을 높임 */
     factors: { text: string; delta: number }[];
     /** 등급 기준 (운영 설정값): 안정 기준 미만 / 제외 기준 이상 */
@@ -495,7 +512,7 @@ export interface ReviewDetail extends ReviewApplication {
     /** 신용위험 점수 0~100 (높을수록 위험). 0~39 안정 · 40~69 관심 · 70~100 주의 */
     score: number;
     /** 점수 구간에 따른 신용위험 평가 등급 (기업 화면과 같은 기준) */
-    riskLabel: CorpRiskLabel;
+    riskLabel: GradeStatus;
   };
   /** 끝난 발주 내역 (지급 완료·반려·취소). 진행 중인 발주는 체인 조회(GET /api/chains)로 봅니다. */
   pastOrders: PastOrder[];
@@ -534,7 +551,7 @@ export interface KoditResultRequest {
 export interface CompanyReviewInfo {
   id: string;
   name: string;
-  grade: GradeLabel;
+  grade: GradeStatus;
   /** 업력 (년) */
   years: number;
   /** 매출 (원) */
@@ -750,8 +767,8 @@ export interface AuditLogs {
 }
 
 // ---------- 은행 · 여신 ----------
-/** 승인 대기 · 보류 · 실행 · 연체 · 상환 완료 */
-export type LoanStatus = 'PENDING' | 'HOLD' | 'EXECUTED' | 'OVERDUE' | 'REPAID';
+/** 대출 상태 (백엔드 LoanStatus와 같음): 승인 대기 · 보류 · 실행 · 연체 · 상환 완료 */
+export type LoanStatus = 'REQUESTED' | 'HOLD' | 'EXECUTED' | 'OVERDUE' | 'REPAID';
 
 /** 여신 담당이 대출·경보 상세를 열 때 고르는 조회 사유 */
 export type LoanViewReason = '승인 심사' | '사후관리' | '고객 문의 대응';
@@ -794,7 +811,7 @@ export interface LoanDetail extends LoanRow {
   orderStatus: OrderStatus;
   chainPath: string[];
   limit: { amount: number; used: number };
-  grade: GradeLabel;
+  grade: GradeStatus;
   alertStage: AlertStage;
   /** 대금 수령 계좌 (실행·회수 계좌) */
   account: string;
@@ -836,7 +853,7 @@ export interface RiskAlert {
     /** 의존도 (%) */
     dependency: number;
     exposure: number;
-    grade: GradeLabel;
+    grade: GradeStatus;
     /** 위험도 0~100 */
     risk: number;
   }[];

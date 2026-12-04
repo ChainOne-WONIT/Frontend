@@ -17,6 +17,7 @@ import {
 import { flowLabel, LOAN_VIEW_REASONS, won } from '../../../lib/format';
 import { useAsync } from '../../../lib/useAsync';
 import { GRADE_TONE } from '../review/review-format';
+import { GRADE_LABEL } from '../../../lib/status';
 import { LOAN_STATUS_LABEL, LOAN_STATUS_TONE, STAGE_TONE } from './loan-format';
 
 const LIST = '/bank/loan/loans';
@@ -68,7 +69,7 @@ function DetailView({ id, reason }: { id: string; reason: LoanViewReason }) {
     d &&
     checkLoanFlag(d.id, flagId).then(setData, (e: Error) => setMsg({ ok: false, text: e.message }));
 
-  const open = d?.status === 'PENDING' || d?.status === 'HOLD';
+  const open = d?.status === 'REQUESTED' || d?.status === 'HOLD';
   /* 승인 대기·보류 건은 승인 대기 목록으로, 실행된 건은 대출 현황으로 돌아갑니다. */
   const list = open ? PENDING_LIST : LIST;
 
@@ -143,7 +144,7 @@ function DetailView({ id, reason }: { id: string; reason: LoanViewReason }) {
                       label: '등급 · 경보',
                       value: (
                         <>
-                          <TTag tone={GRADE_TONE[d.grade] as TTone}>{d.grade}</TTag>
+                          <TTag tone={GRADE_TONE[d.grade] as TTone}>{GRADE_LABEL[d.grade]}</TTag>
                           <TTag tone={STAGE_TONE[d.alertStage]}>{d.alertStage}</TTag>
                         </>
                       ),
@@ -278,7 +279,7 @@ function DetailView({ id, reason }: { id: string; reason: LoanViewReason }) {
                 label: '보류',
                 fkey: 'F8',
                 kind: 'danger',
-                disabled: busy || d.status !== 'PENDING',
+                disabled: busy || d.status !== 'REQUESTED',
                 onClick: hold,
               },
               {

@@ -49,7 +49,7 @@ export function decideReview(id: string, body: ReviewDecisionRequest): Promise<R
 /** 신보 승인 결과 입력 — POST /api/bank/review/applications/{id}/kodit */
 /**
  * 신용보증기금에 신청 기업 데이터 보내기 — POST /api/bank/review/applications/{id}/kodit/submit
- * 보내면 상태가 신보 심사 중(KODIT_REVIEW)으로 바뀝니다.
+ * 보내면 상태가 신보 심사 중(PENDING_GUARANTEE)으로 바뀝니다.
  */
 export function sendToKodit(id: string): Promise<ReviewDetail> {
   if (USE_MOCK) return mock.mockSendToKodit(id);

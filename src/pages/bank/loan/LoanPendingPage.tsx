@@ -19,7 +19,7 @@ import { useAsync } from '../../../lib/useAsync';
 import { LoanReasonWindow } from './LoanReason';
 import { LOAN_STATUS_LABEL, LOAN_STATUS_TONE } from './loan-format';
 
-type Filter = { status: '' | 'PENDING' | 'HOLD'; flag: '' | 'Y' | 'N'; name: string };
+type Filter = { status: '' | 'REQUESTED' | 'HOLD'; flag: '' | 'Y' | 'N'; name: string };
 const EMPTY: Filter = { status: '', flag: '', name: '' };
 
 /** [L0210] 승인 대기 (단말형). 아직 실행하지 않은 신청(승인 대기·보류)을 모아 봅니다. */
@@ -62,7 +62,7 @@ export function LoanPendingPage() {
             onChange={(e) => setDraft({ ...draft, status: e.target.value as Filter['status'] })}
           >
             <option value="">전체</option>
-            <option value="PENDING">{LOAN_STATUS_LABEL.PENDING}</option>
+            <option value="REQUESTED">{LOAN_STATUS_LABEL.REQUESTED}</option>
             <option value="HOLD">{LOAN_STATUS_LABEL.HOLD}</option>
           </select>
         </TField>
@@ -98,7 +98,7 @@ export function LoanPendingPage() {
               [
                 {
                   label: '승인 대기',
-                  value: `${open.filter((l) => l.status === 'PENDING').length}건`,
+                  value: `${open.filter((l) => l.status === 'REQUESTED').length}건`,
                   right: true,
                   strong: true,
                   tone: 'warn',

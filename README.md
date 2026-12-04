@@ -172,6 +172,21 @@ npm run dev            # http://localhost:5173
 | POST   | `/api/bank/events/{id}/cancel`                              | 이벤트 등록 취소                                                                                                                |
 | GET    | `/api/bank/notices?role=`                                   | 공지·규정                                                                                                                       |
 
+### 상태값
+
+API는 백엔드 enum과 같은 영문 코드를 주고받고, 화면 문구는 `src/lib/status.ts`와 각 화면의 `*-format.ts`에서 바꿔 보여 줍니다.
+
+| 대상                               | 코드 (백엔드 enum)                                                                                                    |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 발주 상태                          | `PENDING` · `ACCEPTED` · `DELIVERED` · `RECEIVED` · `PAID` · `COMPLETED` · `REJECTED` · `CANCELED`                    |
+| 한도 신청 (LimitApplicationStatus) | `SUBMITTED` · `REVIEWING` · `PENDING_GUARANTEE` · `BANK_REJECTED` · `GUARANTEE_REJECTED` · `APPROVED`, 신청 전 `NONE` |
+| 대출 (LoanStatus)                  | `REQUESTED` · `HOLD` · `EXECUTED` · `OVERDUE` · `REPAID`                                                              |
+| 신용 등급 (GradeStatus)            | `STABLE` · `WATCH` · `EXCLUDED` (은행 화면 안정·관찰·제외, 기업 화면 안정·관심·주의)                                  |
+| 가입 신청 (CompanyStatus)          | `PENDING` · `APPROVED` · `REJECTED`                                                                                   |
+| 경보 단계                          | 백엔드가 한글 라벨(`정상` · `관심` · `주의` · `경보`)로 보냄                                                          |
+
+기업 한도(`/api/funds`의 `limitApplication.status`: `NONE` · `REVIEWING` · `APPROVED` · `REAPPLYING`)는 프론트 시연용 개념이라 아직 백엔드에 같은 API가 없습니다.
+
 ## 개발 환경
 
 VS Code 사용 시 권장 확장(ESLint, Prettier)을 설치하면 저장할 때 자동으로 포맷이 적용됩니다.
