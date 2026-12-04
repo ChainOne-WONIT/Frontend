@@ -64,6 +64,12 @@ function ApprovedLimitCard({
   const score = application.approvedScore ?? 0;
   const pct = Math.round((approved / (application.maxAmount || 1)) * 100);
   const reapplying = application.status === 'REAPPLYING';
+  // 사용 중인 한도와 남은 한도 (재신청으로 한도가 줄어 사용액이 넘치면 남은 한도는 0)
+  const used = application.usedAmount ?? 0;
+  const left = Math.max(0, approved - used);
+  const usedPct = approved ? Math.min(100, Math.round((used / approved) * 100)) : 0;
+  // 막대 바탕은 최대 한도. 사용 중 막대는 받은 한도 막대를 넘지 않게 그 위에 겹칩니다.
+  const usedOfMaxPct = Math.min(pct, (used / (application.maxAmount || 1)) * 100);
 
   const reapply = async () => {
     setSending(true);
@@ -95,8 +101,8 @@ function ApprovedLimitCard({
         </div>
       }
     >
-      <div className="small muted">지원 가능 한도</div>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, margin: '4px 0 12px' }}>
+      <div className="small muted">지원 가능 한도 · 최대 한도의 {pct}%</div>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, margin: '4px 0 16px' }}>
         <b className="num" style={{ fontSize: 40, color: 'var(--blue)' }}>
           {won(approved)}
         </b>
@@ -104,11 +110,28 @@ function ApprovedLimitCard({
           / 최대 {won(application.maxAmount)}
         </span>
       </div>
-      <div className="bar">
+      <div
+        className="bar bar--stack"
+        role="img"
+        aria-label={`최대 ${won(application.maxAmount)} 중 지원 가능 한도 ${won(approved)}, 그중 사용 중 ${won(used)}`}
+      >
         <i style={{ width: `${pct}%` }} />
+        <i className="is-used" style={{ width: `${usedOfMaxPct}%` }} />
       </div>
-      <div className="small muted" style={{ marginTop: 6 }}>
-        최대 한도의 {pct}%
+      <div
+        className="num"
+        style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 15 }}
+      >
+        <span>
+          <i className="bar-legend is-used" />
+          <span className="muted">사용 중</span> <b>{won(used)}</b>{' '}
+          <span className="small muted">({usedPct}%)</span>
+        </span>
+        <span>
+          <i className="bar-legend" />
+          <span className="muted">남은 한도</span>{' '}
+          <b style={{ color: 'var(--blue)' }}>{won(left)}</b>
+        </span>
       </div>
 
       <div
@@ -132,7 +155,7 @@ function ApprovedLimitCard({
 
       {application.basis && (
         <div className="small muted" style={{ marginTop: 12 }}>
-          심사 근거 발주: 받은 발주 {application.basis.orderCount}건 · 금액 합{' '}
+          심사 근거 발주: 수주 {application.basis.orderCount}건 · 금액 합{' '}
           {won(application.basis.orderAmount)} ({application.basis.asOf} 기준)
         </div>
       )}

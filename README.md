@@ -51,7 +51,7 @@ npm run dev            # http://localhost:5173
 | `/corp/orders/new`                | 발주 등록                                                                 |
 | `/corp/fund`                      | 생산자금 신청                                                             |
 | `/corp/fund/loans`                | 대출 현황                                                                 |
-| `/corp/fund/limits`               | 기업 한도 신청 → 심사 중 → 심사 완료(점수 기반 한도·신용위험 평가·재신청) |
+| `/corp/fund/limits`               | 기업 한도 신청 → 심사 중 → 심사 완료(한도·사용 한도·신용위험 평가·재신청) |
 | `/corp/alerts`                    | 현재 경보                                                                 |
 | `/corp/alerts/resolved`           | 해제된 경보                                                               |
 | `/corp/me`                        | 내 정보                                                                   |
@@ -116,7 +116,7 @@ npm run dev            # http://localhost:5173
 | POST   | `/api/auth/logout`                                          | 로그아웃                                                                                                                        |
 | GET    | `/api/signup/check-id?loginId=`                             | 아이디 중복 확인                                                                                                                |
 | POST   | `/api/signup/corp`                                          | 기업 회원가입 신청                                                                                                              |
-| GET    | `/api/corp/home`                                            | 기업 홈                                                                                                                         |
+| GET    | `/api/corp/home`                                            | 기업 홈 (한도 `summary.limitApproved·limitUsed·limitBalance·limitMax`: 기업 한도 화면과 같은 값, 심사 전이면 0)                 |
 | GET    | `/api/orders?direction=received\|sent`                      | 발주 목록                                                                                                                       |
 | GET    | `/api/orders/{id}`                                          | 발주 상세                                                                                                                       |
 | POST   | `/api/orders`                                               | 발주 등록                                                                                                                       |
@@ -132,7 +132,7 @@ npm run dev            # http://localhost:5173
 | GET    | `/api/companies?query=`                                     | 기업 검색 (공개 정보만)                                                                                                         |
 | GET    | `/api/companies/{id}`                                       | 기업 공개 정보 상세                                                                                                             |
 | POST   | `/api/funds/loans/{loanId}/increase`                        | 생산자금 추가 실행 `{ amount }` (남은 대출 가능 금액 이하)                                                                      |
-| GET    | `/api/funds`                                                | 생산자금 현황                                                                                                                   |
+| GET    | `/api/funds`                                                | 생산자금 현황 (`limitApplication.usedAmount`: 심사 완료 뒤 실행 중인 대출 합계)                                                 |
 | POST   | `/api/funds/limit-applications`                             | 기업 한도 신청 (신청하면 은행 심사 대기로 들어감)                                                                               |
 | POST   | `/api/funds/limit-applications/reapply`                     | 기업 한도 재신청 (현재 발주 데이터로 신용평가를 다시 받음)                                                                      |
 | POST   | `/api/funds/loans`                                          | 생산자금 신청 `{ orderId, amount }` (amount는 원 단위, 신청 가능 금액 이하)                                                     |

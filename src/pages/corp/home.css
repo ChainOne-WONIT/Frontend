@@ -216,18 +216,24 @@ button.bcard:hover {
   font-size: 15px;
   color: #ffffff;
 }
+/* 겹친 막대: 바탕은 최대 한도, 하늘색은 지원 가능 한도, 그 위를 덮는 주황은 사용 중 */
 .fundcard__bar {
-  display: flex;
-  gap: 4px;
+  position: relative;
   height: 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
 }
 .fundcard__bar span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
   min-width: 6px;
   border-radius: 999px;
 }
 .fundcard__bar .is-used,
 .fundcard__legend i.is-used {
-  background: rgba(255, 255, 255, 0.3);
+  background: linear-gradient(90deg, #f08c00, #ffb057);
 }
 .fundcard__bar .is-left {
   background: linear-gradient(90deg, #8fd0ff, #ffffff);
