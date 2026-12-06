@@ -70,6 +70,8 @@ export interface SignupRequest {
     orderProgress: { email: boolean; sms: boolean };
     riskAlert: { email: boolean; sms: boolean };
   };
+  /** 대금 수령 계좌. 생산자금 한도 신청·대출 실행·회수에 씁니다. bankCode는 금융기관 코드 3자리 */
+  payoutAccount: { bankCode: string; accountCode: string };
 }
 
 export interface SignupResponse {
@@ -126,6 +128,8 @@ export interface OrderLoan {
 }
 
 export interface OrderDetail extends OrderSummary {
+  /** 받는 기업이 미입금 신고를 했는지 (은행 확인 중) */
+  unpaidReported?: boolean;
   senderName: string;
   receiverName: string;
   quantity: number;
@@ -245,21 +249,8 @@ export type LimitApplicationStatus =
   | 'GUARANTEE_REJECTED'
   | 'APPROVED';
 
-/** 거래 상대별 한도 상태: 한도 신청 상태, 신청 전(수락된 발주만 있음)이면 NONE */
+/** 한도 신청 상태, 신청 전이면 NONE */
 export type LimitStatus = LimitApplicationStatus | 'NONE';
-
-export interface CounterpartyLimit {
-  counterpartyId: string;
-  counterpartyName: string;
-  status: LimitStatus;
-  /** 신보가 승인한 한도 금액 */
-  amount?: number;
-  /** 신보가 승인한 건별 대출 비율 (발주금액 대비 %, 최대 80) */
-  approvedRate?: number;
-  used?: number;
-  expireAt?: string;
-  appliedAt?: string;
-}
 
 /**
  * 기업 한도 신청 상태.
@@ -306,7 +297,7 @@ export interface CorpLimitApplication {
 export interface FundOverview {
   /** 우리 회사의 기업 한도 신청 상태 */
   limitApplication: CorpLimitApplication;
-  limits: CounterpartyLimit[];
+  /** 신용위험 평가. 심사 기록(신용정보)이 없으면 null */
   grade: {
     label: GradeStatus;
     /** 추정 부실확률 (%) */
@@ -315,7 +306,7 @@ export interface FundOverview {
     score: number;
     /** 판정 근거 문장. warn = 위험을 높인 항목, good = 위험을 낮춘 항목 */
     reasons: { text: string; kind: 'warn' | 'good' }[];
-  };
+  } | null;
   /** 생산자금 신청 목록: 수락 및 납품 등록 단계(ACCEPTED·DELIVERED)이고 아직 대출을 신청하지 않은 받은 발주 */
   applicable: {
     orderId: string;
@@ -330,7 +321,7 @@ export interface FundOverview {
     orderId: string;
     orderLabel: string;
     requestedAt: string;
-    /** 이 발주로 빌릴 수 있는 최대 금액 (발주금액 80%와 거래 상대별 한도 잔액 중 작은 금액) */
+    /** 이 발주로 빌릴 수 있는 최대 금액 (발주금액 80%와 기업 한도 잔액 중 작은 금액) */
     maxAmount: number;
     /** 현재 대출 금액이 대출 가능 금액보다 적고, 아직 대금을 받기 전이라 추가 실행할 수 있음 */
     canIncrease: boolean;
@@ -371,6 +362,8 @@ export interface MyInfo {
     agreedAt: string;
   }[];
   account: { loginId: string; accountType: string; lastLogin: string; passwordChangedAt: string };
+  /** 가입 때 등록한 대금 수령 계좌 (없으면 null) */
+  payoutAccount: { bankCode: string; accountCode: string } | null;
 }
 
 // ---------- 은행 · 심사 ----------
@@ -632,7 +625,8 @@ export interface Chain {
   /** 체인 안 대출 잔액 합계 */
   loanBalance: number;
   /** 시작 기업부터 차례로 */
-  nodes: { name: string; tier: ChainTier; stage: AlertStage }[];
+  /** companyId: 실서버 응답에만 있음 (이벤트 등록 때 씀) */
+  nodes: { name: string; tier: ChainTier; stage: AlertStage; companyId?: number }[];
   /** nodes[i] → nodes[i+1] 사이의 발주 번호 (금액은 연결고리에 보이지 않음) */
   links: { orderId: string }[];
   rows: {
@@ -793,7 +787,7 @@ export interface LoanList {
   asOf: string;
   pending: LoanRow[];
   loans: LoanRow[];
-  /** 받는 기업이 "받지 못함"을 누른 발주 */
+  /** 받는 기업이 "미입금 신고"를 누른 발주 */
   paymentDelays: {
     orderId: string;
     item: string;

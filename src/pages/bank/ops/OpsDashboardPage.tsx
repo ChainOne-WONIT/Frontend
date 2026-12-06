@@ -13,6 +13,7 @@ import {
 } from '../../../components/terminal';
 import { useAsync } from '../../../lib/useAsync';
 import { SignupReasonWindow } from './OpsReason';
+import { share } from '../../../lib/format';
 
 const eok = (n: number) => (n / 1e8).toFixed(1);
 
@@ -84,7 +85,7 @@ export function OpsDashboardPage() {
                 },
                 {
                   label: '승인 한도 합계',
-                  value: `${eok(data.product.approvedLimitSum)} (${((data.product.approvedLimitSum / data.product.guaranteeTotal) * 100).toFixed(1)}%)`,
+                  value: `${eok(data.product.approvedLimitSum)} (${share(data.product.approvedLimitSum, data.product.guaranteeTotal)})`,
                   right: true,
                   strong: true,
                 },

@@ -33,10 +33,11 @@ npm run dev            # http://localhost:5173
 
 ## 환경 변수
 
-| 이름                | 설명                                                            |
-| ------------------- | --------------------------------------------------------------- |
-| `VITE_API_BASE_URL` | 백엔드 API 주소                                                 |
-| `VITE_USE_MOCK`     | `true`(기본)면 목업 데이터로 동작, `false`면 실제 백엔드를 호출 |
+| 이름                | 설명                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL` | 백엔드 API 주소. 비워 두면 같은 출처(`/api/...`)로 부르고 개발 서버가 프록시로 넘김 (백엔드에 CORS 설정이 없어 개발 중에는 비워 두기를 권장)      |
+| `VITE_PROXY_TARGET` | 개발 서버 프록시가 `/api` 요청을 넘길 백엔드 주소 (기본 `http://localhost:8080`)                                                                  |
+| `VITE_USE_MOCK`     | `true`(기본)면 목업 데이터로 동작, `false`면 실제 백엔드를 호출. `false`여도 백엔드에 아직 없는 기능은 목업으로 동작하고 콘솔에 `[mock]`으로 표시 |
 
 ## 화면
 
@@ -105,72 +106,73 @@ npm run dev            # http://localhost:5173
 
 ## 백엔드 API
 
-호출 함수는 `src/api/`에, 주고받는 데이터 형태는 `src/api/types.ts`에 있습니다. 백엔드 스펙이 정해지면 경로와 타입만 맞추면 됩니다.
-인증 토큰은 `Authorization: Bearer <accessToken>` 헤더로 보냅니다. 오류 응답은 `{ "message": string, "code": string }` 형태를 기대합니다.
+호출 함수는 `src/api/`에, 화면에서 쓰는 데이터 형태는 `src/api/types.ts`에 있습니다. 각 함수가 백엔드 응답을 화면 타입으로 바꿉니다.
+인증 토큰은 `Authorization: Bearer <accessToken>` 헤더로 보내고, 응답은 `{ isSuccess, code, message, result }` 형태입니다.
 
-| 메서드 | 경로                                                        | 용도                                                                                                                            |
-| ------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/auth/corp/login`                                      | 기업 로그인                                                                                                                     |
-| GET    | `/api/auth/bank/network`                                    | 은행 접속 망 확인                                                                                                               |
-| POST   | `/api/auth/bank/login`                                      | 은행 직원 로그인                                                                                                                |
-| POST   | `/api/auth/logout`                                          | 로그아웃                                                                                                                        |
-| GET    | `/api/signup/check-id?loginId=`                             | 아이디 중복 확인                                                                                                                |
-| POST   | `/api/signup/corp`                                          | 기업 회원가입 신청                                                                                                              |
-| GET    | `/api/corp/home`                                            | 기업 홈 (한도 `summary.limitApproved·limitUsed·limitBalance·limitMax`: 기업 한도 화면과 같은 값, 심사 전이면 0)                 |
-| GET    | `/api/orders?direction=received\|sent`                      | 발주 목록                                                                                                                       |
-| GET    | `/api/orders/{id}`                                          | 발주 상세                                                                                                                       |
-| POST   | `/api/orders`                                               | 발주 등록                                                                                                                       |
-| POST   | `/api/orders/{id}/accept`                                   | 수락 (받는 기업)                                                                                                                |
-| POST   | `/api/orders/{id}/reject`                                   | 반려 (받는 기업)                                                                                                                |
-| POST   | `/api/orders/{id}/deliver`                                  | 납품 등록 (받는 기업) `{ quantity }` — 남은 수량 안에서 나눠 등록, 다 채우면 수령 확인 단계로                                   |
-| POST   | `/api/orders/{id}/payment/confirm`                          | 받았음 (받는 기업)                                                                                                              |
-| POST   | `/api/orders/{id}/payment/unpaid`                           | 받지 못함 (받는 기업)                                                                                                           |
-| POST   | `/api/orders/{id}/cancel`                                   | 발주 취소 (낸 기업)                                                                                                             |
-| POST   | `/api/orders/{id}/receive`                                  | 수령 확인 (낸 기업)                                                                                                             |
-| POST   | `/api/orders/{id}/payment`                                  | 대금 지급 등록                                                                                                                  |
-| GET    | `/api/companies/counterparties`                             | 발주 가능 기업 목록                                                                                                             |
-| GET    | `/api/companies?query=`                                     | 기업 검색 (공개 정보만)                                                                                                         |
-| GET    | `/api/companies/{id}`                                       | 기업 공개 정보 상세                                                                                                             |
-| POST   | `/api/funds/loans/{loanId}/increase`                        | 생산자금 추가 실행 `{ amount }` (남은 대출 가능 금액 이하)                                                                      |
-| GET    | `/api/funds`                                                | 생산자금 현황 (`limitApplication.usedAmount`: 심사 완료 뒤 실행 중인 대출 합계)                                                 |
-| POST   | `/api/funds/limit-applications`                             | 기업 한도 신청 (신청하면 은행 심사 대기로 들어감)                                                                               |
-| POST   | `/api/funds/limit-applications/reapply`                     | 기업 한도 재신청 (현재 발주 데이터로 신용평가를 다시 받음)                                                                      |
-| POST   | `/api/funds/loans`                                          | 생산자금 신청 `{ orderId, amount }` (amount는 원 단위, 신청 가능 금액 이하)                                                     |
-| GET    | `/api/alerts`                                               | 거래처 경보                                                                                                                     |
-| GET    | `/api/corp/me`                                              | 내 정보                                                                                                                         |
-| PATCH  | `/api/corp/me/consents/{key}`                               | 선택 동의 변경                                                                                                                  |
-| GET    | `/api/bank/summary`                                         | 은행 공통 집계 (단말 메뉴의 심사·승인·가입 대기 건수)                                                                           |
-| GET    | `/api/bank/messages`                                        | 단말 알림메시지 (토큰의 역할에 맞는 알림만, 항목마다 이동할 화면 `to`, 처리한 알림은 빠짐)                                      |
-| POST   | `/api/bank/messages/{id}/read`                              | 확인용 알림(공지·지연)을 열어 봄 → 다음부터 빠짐                                                                                |
-| GET    | `/api/bank/review/dashboard`                                | 심사 대시보드                                                                                                                   |
-| GET    | `/api/bank/review/applications`                             | 한도 신청 목록                                                                                                                  |
-| GET    | `/api/bank/review/applications/{id}?reason=`                | 한도 신청 상세 (조회 사유 기록)                                                                                                 |
-| POST   | `/api/bank/review/applications/{id}/decision`               | 판정 확정                                                                                                                       |
-| POST   | `/api/bank/review/applications/{id}/kodit`                  | 신보 승인 결과 입력                                                                                                             |
-| POST   | `/api/bank/review/applications/{id}/kodit/submit`           | 신용보증기금에 신청 기업 데이터 제출 (상태 → 신보 심사 중)                                                                      |
-| GET    | `/api/bank/review/companies`                                | 기업 심사 정보                                                                                                                  |
-| PATCH  | `/api/bank/review/companies/{id}`                           | 기업 심사 정보 수정                                                                                                             |
-| GET    | `/api/bank/review/companies/logs?company=&actor=&from=&to=` | 기업 심사 정보 수정 이력 (최근 순)                                                                                              |
-| GET    | `/api/bank/ops/dashboard`                                   | 운영 대시보드                                                                                                                   |
-| GET    | `/api/bank/ops/signups`                                     | 기업 가입 신청 목록                                                                                                             |
-| GET    | `/api/bank/ops/signups/{id}?reason=`                        | 가입 신청 상세 (조회 사유 기록)                                                                                                 |
-| POST   | `/api/bank/ops/signups/{id}/approve`                        | 가입 승인                                                                                                                       |
-| POST   | `/api/bank/ops/signups/{id}/reject`                         | 가입 반려 { reason }                                                                                                            |
-| GET    | `/api/bank/ops/audit-logs?from=&to=&actor=&kind=`           | 처리·조회 기록                                                                                                                  |
-| GET    | `/api/bank/chains?company=&tier=`                           | 발주 체인 조회 (검색한 기업이 들어 있는 체인 모두. `company`를 여러 번 주면 그 기업끼리 주고받은 발주가 있는 체인만, 양쪽 방향) |
-| GET    | `/api/bank/loan/dashboard`                                  | 여신 대시보드                                                                                                                   |
-| GET    | `/api/bank/loans`                                           | 생산자금 대출 목록                                                                                                              |
-| GET    | `/api/bank/loans/{id}?reason=`                              | 대출 상세 (조회 사유 기록)                                                                                                      |
-| POST   | `/api/bank/loans/{id}/flags/{flagId}/check`                 | 확인 항목 확인 표시                                                                                                             |
-| POST   | `/api/bank/loans/{id}/approve`                              | 승인하고 실행                                                                                                                   |
-| POST   | `/api/bank/loans/{id}/hold`                                 | 보류 { reason }                                                                                                                 |
-| GET    | `/api/bank/alerts`                                          | 리스크 경보                                                                                                                     |
-| GET    | `/api/bank/alerts/{id}?reason=`                             | 경보 상세 (조회 사유 기록)                                                                                                      |
-| POST   | `/api/bank/alerts/{id}/actions`                             | 경보 조치 기록 { type }                                                                                                         |
-| GET    | `/api/bank/events`                                          | 이벤트 신호 목록                                                                                                                |
-| POST   | `/api/bank/events`                                          | 이벤트 등록                                                                                                                     |
-| POST   | `/api/bank/events/{id}/cancel`                              | 이벤트 등록 취소                                                                                                                |
-| GET    | `/api/bank/notices?role=`                                   | 공지·규정                                                                                                                       |
+| 메서드 | 경로                                                              | 용도                                                                               |
+| ------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| POST   | `/api/v1/auth/companies/login`                                    | 기업 로그인                                                                        |
+| POST   | `/api/v1/auth/employees/login`                                    | 은행 직원 로그인 (`loginId` = 직원번호)                                            |
+| POST   | `/api/v1/auth/logout`                                             | 로그아웃                                                                           |
+| GET    | `/api/v1/companies/signup/login-id-availability?loginId=`         | 아이디 중복 확인                                                                   |
+| GET    | `/api/v1/companies/signup/business-number-availability`           | 사업자등록번호 등록 가능 여부                                                      |
+| GET    | `/api/v1/companies/signup/terms`                                  | 가입 약관                                                                          |
+| GET    | `/api/v1/companies/signup/industries`                             | 업종 선택지                                                                        |
+| POST   | `/api/v1/companies/signup`                                        | 기업 회원가입 신청 (대금 수령 계좌 `payoutAccount { bankCode, accountCode }` 포함) |
+| GET    | `/api/v1/companies/orders?direction=received\|sent`               | 발주 목록                                                                          |
+| GET    | `/api/v1/companies/orders/{id}`                                   | 발주 상세 (`receiptStatus`: 입금 확인 전·입금 확인·미입금 신고)                    |
+| GET    | `/api/v1/companies/orders/{id}/loan`                              | 이 발주의 생산자금 (대출 또는 신청 가능 금액)                                      |
+| POST   | `/api/v1/companies/orders`                                        | 발주 등록                                                                          |
+| POST   | `/api/v1/companies/orders/{id}/accept · reject`                   | 수락 · 반려 (받는 기업)                                                            |
+| POST   | `/api/v1/companies/orders/{id}/deliveries`                        | 납품 등록 (받는 기업, 전량 납품)                                                   |
+| POST   | `/api/v1/companies/orders/{id}/payments/confirm`                  | 입금 확인 (받는 기업). 이 발주의 생산자금을 대금으로 자동 상환                     |
+| POST   | `/api/v1/companies/orders/{id}/payments/not-received`             | 미입금 신고 (받는 기업)                                                            |
+| POST   | `/api/v1/companies/orders/{id}/cancel`                            | 발주 취소 (낸 기업)                                                                |
+| POST   | `/api/v1/companies/orders/{id}/deliveries/confirm`                | 수령 확인 (낸 기업)                                                                |
+| POST   | `/api/v1/companies/orders/{id}/payments`                          | 대금 지급 등록 (낸 기업)                                                           |
+| GET    | `/api/v1/companies/counterparties`                                | 발주 가능 기업 목록                                                                |
+| GET    | `/api/v1/companies/counterparties/search?query=`                  | 기업 검색 (공개 정보만)                                                            |
+| GET    | `/api/v1/companies/counterparties/{id}`                           | 기업 공개 정보 상세                                                                |
+| GET    | `/api/v1/companies/fund`                                          | 생산자금 현황 (기업 한도·등급·신청 가능한 발주·대출)                               |
+| POST   | `/api/v1/companies/limit-applications`                            | 기업 한도 신청 (기업 하나에 한 건, 은행 심사 대기로 들어감)                        |
+| POST   | `/api/v1/companies/limit-applications/reapply`                    | 기업 한도 재신청 (같은 기업 한도를 다시 심사)                                      |
+| POST   | `/api/v1/companies/orders/{orderId}/loans`                        | 생산자금 신청 `{ amount }` (발주금액 80%와 기업 한도 잔액 중 작은 금액 이하)       |
+| POST   | `/api/v1/companies/loans/{loanId}/increase`                       | 생산자금 추가 실행 `{ amount }`                                                    |
+| GET    | `/api/v1/companies/alerts`                                        | 거래처 경보                                                                        |
+| GET    | `/api/v1/companies/me`                                            | 내 정보 (대금 수령 계좌 포함)                                                      |
+| PATCH  | `/api/v1/companies/me/consents/{termId}`                          | 선택 동의 변경                                                                     |
+| GET    | `/api/v1/employees/summary/{review\|loan\|operation}`             | 역할별 집계 (단말 메뉴 건수)                                                       |
+| GET    | `/api/v1/employees/messages`                                      | 단말 알림메시지                                                                    |
+| POST   | `/api/v1/employees/messages/{id}/read`                            | 확인용 알림을 열어 봄                                                              |
+| GET    | `/api/v1/employees/me/logs?since=`                                | 로그인한 뒤 내 처리·조회 기록                                                      |
+| GET    | `/api/v1/employees/review/dashboard`                              | 심사 대시보드                                                                      |
+| GET    | `/api/v1/employees/review/applications`                           | 한도 신청 목록 (`reviewKind`: NEW 신규 심사 · RE 재심사)                           |
+| POST   | `/api/v1/employees/review/applications/{id}/view`                 | 한도 신청 상세 `{ reasonCode }` (조회 사유 기록)                                   |
+| POST   | `/api/v1/employees/review/applications/{id}/decision`             | 판정 확정 `{ result, reason }`                                                     |
+| POST   | `/api/v1/employees/review/applications/{id}/guarantee-submission` | 신용보증기금에 신청 기업 데이터 보내기                                             |
+| POST   | `/api/v1/employees/limit-applications/{id}/guarantee`             | 신보 승인 결과 입력                                                                |
+| GET    | `/api/v1/credit-infos`                                            | 기업 심사 정보                                                                     |
+| POST   | `/api/v1/companies/{id}/credit-infos`                             | 기업 심사 정보 수정 `{ ...바뀐 값, reason }`                                       |
+| GET    | `/api/v1/credit-infos/logs?companyName=&from=&to=`                | 기업 심사 정보 수정 이력                                                           |
+| GET    | `/api/v1/employees/orders/chains?companyName=&tier=`              | 발주 체인 조회                                                                     |
+| GET    | `/api/v1/loans`                                                   | 생산자금 대출 목록                                                                 |
+| GET    | `/api/v1/loans/{id}?reason=`                                      | 대출 상세 (조회 사유 기록)                                                         |
+| POST   | `/api/v1/employees/loans/{id}/approve`                            | 승인하고 실행                                                                      |
+| POST   | `/api/v1/employees/loans/{id}/hold`                               | 보류 `{ reason }`                                                                  |
+| GET    | `/api/v1/employees/orders/payments?receiptStatus=NOT_RECEIVED`    | 대금 지급 지연 (미입금 신고된 발주)                                                |
+| GET    | `/api/v1/employees/alerts`                                        | 리스크 경보                                                                        |
+| GET    | `/api/v1/employees/alerts/{id}?reason=`                           | 경보 상세 (조회 사유 기록)                                                         |
+| POST   | `/api/v1/employees/alerts/{id}/actions`                           | 경보 조치 기록 `{ actionType }`                                                    |
+| GET    | `/api/v1/employees/company-events`                                | 이벤트 신호 목록                                                                   |
+| POST   | `/api/v1/employees/company-events`                                | 이벤트 등록 `{ companyId, eventType, occurredOn }`                                 |
+| GET    | `/api/v1/employees/notices`                                       | 공지·규정 (로그인한 직원 역할로 거름)                                              |
+| GET    | `/api/v1/employees/companies/signups`                             | 기업 가입 신청 목록 (운영 담당)                                                    |
+| GET    | `/api/v1/employees/companies/{id}/signup?reason=`                 | 가입 신청 상세 (조회 사유 기록)                                                    |
+| POST   | `/api/v1/employees/companies/{id}/approve`                        | 가입 승인                                                                          |
+| POST   | `/api/v1/employees/companies/{id}/reject`                         | 가입 반려 `{ reason }`                                                             |
+| GET    | `/api/v1/employees/logs?from=&to=&employeeName=&actionType=`      | 처리·조회 기록 (운영 담당)                                                         |
+
+백엔드에 아직 없어 목업으로 동작하거나 막아 둔 것: 은행 접속 망 확인, 대출 확인 항목, 이벤트 상세 내용·등록 취소, 나눠서 납품, 비밀번호 변경 화면.
 
 ### 상태값
 

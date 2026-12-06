@@ -6,6 +6,11 @@ import type {
   ViewReason,
 } from '../api/types';
 
+/** 전체 대비 비율 (예: '12.5%'). 전체가 0이면 '-' */
+export function share(part: number, total: number): string {
+  return total ? `${((part / total) * 100).toFixed(1)}%` : '-';
+}
+
 /** 1_240_000_000 → '12억 4,000만 원' */
 export function won(n: number | undefined | null): string {
   const v = Math.round(n ?? 0);
@@ -21,9 +26,10 @@ export function won(n: number | undefined | null): string {
 /** '2026-11-23' → '2026.11.23' */
 export const dot = (d: string) => d.replaceAll('-', '.');
 
-/** 날짜에 n일을 더한 'YYYY-MM-DD' */
+/** 날짜에 n일을 더한 'YYYY-MM-DD'. 'YYYY-MM-DD HH:mm'처럼 시각이 붙어 와도 날짜만 씁니다. */
 export function addDaysLabel(d: string, n: number): string {
-  const t = new Date(d + 'T00:00:00Z');
+  const t = new Date(d.slice(0, 10) + 'T00:00:00Z');
+  if (Number.isNaN(t.getTime())) return '-';
   t.setUTCDate(t.getUTCDate() + n);
   return t.toISOString().slice(0, 10);
 }

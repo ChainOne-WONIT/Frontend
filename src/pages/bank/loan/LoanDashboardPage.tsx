@@ -14,7 +14,7 @@ import {
   TTitle,
 } from '../../../components/terminal';
 import { downloadCsv } from '../../../lib/csv';
-import { won } from '../../../lib/format';
+import { share, won } from '../../../lib/format';
 import { useAsync } from '../../../lib/useAsync';
 import { LoanReasonWindow } from './LoanReason';
 import { eok, LOAN_STATUS_LABEL, LOAN_STATUS_TONE, STAGE_TONE } from './loan-format';
@@ -108,7 +108,7 @@ export function LoanDashboardPage() {
                 },
                 {
                   label: '승인 한도 합계',
-                  value: `${eok(data.product.approvedLimitSum)} (${((data.product.approvedLimitSum / data.product.guaranteeTotal) * 100).toFixed(1)}%)`,
+                  value: `${eok(data.product.approvedLimitSum)} (${share(data.product.approvedLimitSum, data.product.guaranteeTotal)})`,
                   right: true,
                   strong: true,
                 },
@@ -258,7 +258,7 @@ export function LoanDashboardPage() {
                 <tr key={k}>
                   <td>{k}</td>
                   <td className="r">{eok(v)}</td>
-                  <td className="r">{((v / data.product.guaranteeTotal) * 100).toFixed(1)}%</td>
+                  <td className="r">{share(v, data.product.guaranteeTotal)}</td>
                 </tr>
               ))}
             </tbody>
