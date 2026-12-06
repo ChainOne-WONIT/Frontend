@@ -21,7 +21,7 @@ export function OrderNewPage() {
     quantity: '',
     amountMan: '',
     dueDate: addDaysLabel(today, 45),
-    place: '한성모터스(주) 화성 1공장',
+    place: '',
     payDueDate: addDaysLabel(today, 95),
     memo: '',
   });

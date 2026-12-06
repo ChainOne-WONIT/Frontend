@@ -11,11 +11,8 @@ import type {
   BankUser,
   Chain,
   ChainQuery,
-  ChainTier,
   GradeStatus,
   PastOrder,
-  AlertStage,
-  OrderStatus,
   BankSummary,
   ChainView,
   CompanyReviewInfo,
@@ -66,7 +63,7 @@ export const MOCK_BANK_ACCOUNTS: (BankUser & { password: string; ready: boolean 
     type: 'bank',
     employeeNo: 'ops01',
     password: 'chainone1!',
-    name: '박서진',
+    name: '박서연',
     role: 'ops',
     roleLabel: '운영 담당',
     ready: true,
@@ -75,7 +72,7 @@ export const MOCK_BANK_ACCOUNTS: (BankUser & { password: string; ready: boolean 
     type: 'bank',
     employeeNo: 'loan01',
     password: 'chainone1!',
-    name: '이도윤',
+    name: '정여신',
     role: 'loan',
     roleLabel: '여신 담당',
     ready: true,
@@ -102,118 +99,9 @@ export function mockLoginBank(employeeNo: string, password: string): Promise<Ban
 }
 
 // ---------- 기업 심사 정보 ----------
-const companies: CompanyReviewInfo[] = [
-  {
-    id: 'X',
-    name: '한성모터스(주)',
-    grade: 'STABLE',
-    years: 28,
-    revenue: 164_000_000_000,
-    totalDebt: 115_000_000_000,
-    totalEquity: 50_000_000_000,
-    debtRatio: 230,
-    pd: 1.2,
-    overdue: false,
-    taxArrears: false,
-    closed: false,
-    bankruptcy: false,
-  },
-  {
-    id: 'A',
-    name: '에이스정밀(주)',
-    grade: 'STABLE',
-    years: 14,
-    revenue: 12_000_000_000,
-    totalDebt: 8_000_000_000,
-    totalEquity: 5_000_000_000,
-    debtRatio: 160,
-    pd: 2.1,
-    overdue: false,
-    taxArrears: false,
-    closed: false,
-    bankruptcy: false,
-  },
-  {
-    id: 'B',
-    name: '청운테크(주)',
-    grade: 'WATCH',
-    years: 7,
-    revenue: 3_800_000_000,
-    totalDebt: 2_100_000_000,
-    totalEquity: 1_000_000_000,
-    debtRatio: 210,
-    pd: 5.3,
-    overdue: false,
-    taxArrears: false,
-    closed: false,
-    bankruptcy: false,
-  },
-  {
-    id: 'C',
-    name: '동진산업(주)',
-    grade: 'EXCLUDED',
-    years: 3,
-    revenue: 900_000_000,
-    totalDebt: 1_700_000_000,
-    totalEquity: 500_000_000,
-    debtRatio: 340,
-    pd: 9.4,
-    overdue: false,
-    taxArrears: true,
-    closed: false,
-    bankruptcy: false,
-  },
-  {
-    id: 'D',
-    name: '대광금속(주)',
-    grade: 'STABLE',
-    years: 11,
-    revenue: 6_400_000_000,
-    totalDebt: 4_500_000_000,
-    totalEquity: 2_500_000_000,
-    debtRatio: 180,
-    pd: 3.1,
-    overdue: false,
-    taxArrears: false,
-    closed: false,
-    bankruptcy: false,
-  },
-];
+const companies: CompanyReviewInfo[] = [];
 
-const editLogs: CompanyReviewLog[] = [
-  {
-    date: '2026-11-20',
-    actor: REVIEWER,
-    companyId: 'C',
-    companyName: '동진산업(주)',
-    text: '세금 체납 없음 → 있음',
-    reason: '국세청 체납 확인 (11-20)',
-  },
-  {
-    date: '2026-11-12',
-    actor: REVIEWER,
-    companyId: 'B',
-    companyName: '청운테크(주)',
-    text: '부채비율 190% → 210%',
-    reason: '3분기 재무제표 반영',
-  },
-  {
-    date: '2026-11-05',
-    actor: '박서준(심사)',
-    companyId: 'D',
-    companyName: '대광금속(주)',
-    text: '매출 58억 → 64억',
-    reason: '부가세 신고 자료 반영',
-  },
-  {
-    date: '2026-10-28',
-    actor: '박서준(심사)',
-    companyId: 'A',
-    companyName: '에이스정밀(주)',
-    text: '업력 13년 → 14년',
-    reason: '설립일 재확인',
-  },
-];
+const editLogs: CompanyReviewLog[] = [];
 
 /** 예측 부실확률로 등급: 안정 기준 미만 안정 · 제외 기준 이상 제외 · 그 사이 관찰 (운영 설정값) */
 function gradeOf(pd: number): GradeStatus {
@@ -223,85 +111,7 @@ function gradeOf(pd: number): GradeStatus {
 
 // ---------- 한도 신청 ----------
 /** 위험 단계(riskStage)는 조회할 때 리스크 레이더 결과로 채웁니다. */
-const applications: Omit<ReviewApplication, 'riskStage'>[] = [
-  {
-    id: 'LA-31',
-    reviewKind: 'NEW',
-    companyId: 'C',
-    companyName: '동진산업(주)',
-    counterpartyName: '청운테크(주)',
-    appliedAt: '2026-11-20',
-    pd: 9.4,
-    status: 'SUBMITTED',
-  },
-  {
-    id: 'LA-32',
-    reviewKind: 'RE',
-    companyId: 'D',
-    companyName: '대광금속(주)',
-    counterpartyName: '에이스정밀(주)',
-    appliedAt: '2026-11-22',
-    pd: 3.1,
-    status: 'SUBMITTED',
-  },
-  {
-    id: 'LA-29',
-    reviewKind: 'NEW',
-    companyId: 'B',
-    companyName: '청운테크(주)',
-    counterpartyName: '에이스정밀(주)',
-    appliedAt: '2026-11-18',
-    pd: 5.3,
-    status: 'PENDING_GUARANTEE',
-  },
-  {
-    id: 'LA-27',
-    reviewKind: 'NEW',
-    companyId: 'A',
-    companyName: '에이스정밀(주)',
-    counterpartyName: '한성모터스(주)',
-    appliedAt: '2026-11-11',
-    pd: 2.1,
-    status: 'APPROVED',
-    amount: 800_000_000,
-    expireAt: '2027-11-12',
-  },
-  {
-    id: 'LA-22',
-    reviewKind: 'NEW',
-    companyId: 'X',
-    companyName: '한성모터스(주)',
-    counterpartyName: '대한오토(주)',
-    appliedAt: '2026-10-28',
-    pd: 1.2,
-    status: 'APPROVED',
-    amount: 2_200_000_000,
-    expireAt: '2027-10-30',
-  },
-  {
-    id: 'LA-18',
-    reviewKind: 'NEW',
-    companyId: 'X',
-    companyName: '한성모터스(주)',
-    counterpartyName: '미래모빌리티(주)',
-    appliedAt: '2026-08-12',
-    pd: 1.2,
-    status: 'APPROVED',
-    amount: 800_000_000,
-    expireAt: '2027-08-14',
-  },
-  {
-    id: 'LA-20',
-    reviewKind: 'NEW',
-    companyId: 'E',
-    companyName: '세진테크(주)',
-    counterpartyName: '청운테크(주)',
-    appliedAt: '2026-10-05',
-    pd: 4.6,
-    status: 'BANK_REJECTED',
-    excludeReason: '세금 체납',
-  },
-];
+const applications: Omit<ReviewApplication, 'riskStage'>[] = [];
 
 /**
  * 신청 기업의 현재 위험 단계: 신규 심사는 아직 심사 전이라 등급 없음(null).
@@ -326,175 +136,10 @@ interface Extra {
   decision?: ReviewDetail['decision'];
 }
 
-const extras: Record<string, Extra> = {
-  'LA-31': {
-    account: '1005-402-778800',
-    factors: [
-      { text: '최근 6개월 연체 2회', delta: 2.6 },
-      { text: '부채비율 340%', delta: 1.5 },
-      { text: '거래 기간 1년 미만', delta: 0.9 },
-    ],
-    order: {
-      id: 'PO-1003',
-      item: '강판 절단',
-      amount: 100_000_000,
-      dueDate: '2026-12-20',
-      quantity: 6000,
-      unit: '개',
-      place: '청운테크(주) 시흥공장',
-      status: 'ACCEPTED',
-    },
-    chainPath: ['한성모터스(주)', '에이스정밀(주)', '청운테크(주)', '동진산업(주)'],
-  },
-  'LA-32': {
-    account: '1005-881-204417',
-    factors: [
-      { text: '업력 10년 이상', delta: -1.2 },
-      { text: '최근 1년 연체 없음', delta: -0.8 },
-      { text: '부채비율 180%', delta: 0.4 },
-    ],
-    order: {
-      id: 'PO-1012',
-      item: '알루미늄 주물',
-      amount: 240_000_000,
-      dueDate: '2026-12-28',
-      quantity: 3200,
-      unit: '개',
-      place: '에이스정밀(주) 안산공장',
-      status: 'ACCEPTED',
-    },
-    chainPath: ['한성모터스(주)', '에이스정밀(주)', '대광금속(주)'],
-  },
-  'LA-29': {
-    account: '1005-317-662090',
-    factors: [
-      { text: '부채비율 210%', delta: 1.1 },
-      { text: '매출 감소 (전년 대비 -12%)', delta: 0.9 },
-      { text: '거래 기간 5년 이상', delta: -0.6 },
-    ],
-    order: {
-      id: 'PO-1002',
-      item: '브래킷 도금',
-      amount: 400_000_000,
-      dueDate: '2026-12-15',
-      quantity: 20000,
-      unit: '개',
-      place: '에이스정밀(주) 안산공장',
-      status: 'PENDING',
-    },
-    chainPath: ['한성모터스(주)', '에이스정밀(주)', '청운테크(주)'],
-    decision: { result: 'PASS', by: REVIEWER, at: '2026-11-19' },
-  },
-};
+const extras: Record<string, Extra> = {};
 
 /** 신청 기업이 과거에 주고받은 발주 (지급 완료·반려·취소) */
-const PAST_ORDERS: Record<string, PastOrder[]> = {
-  '동진산업(주)': [
-    {
-      orderId: 'PO-0871',
-      direction: '수주',
-      counterparty: '청운테크(주)',
-      item: '브래킷 가공',
-      amount: 85_000_000,
-      dueDate: '2026-06-30',
-      closedAt: '2026-07-22',
-      status: 'COMPLETED',
-      delayDays: 9,
-    },
-    {
-      orderId: 'PO-0794',
-      direction: '수주',
-      counterparty: '청운테크(주)',
-      item: '볼트 체결부',
-      amount: 60_000_000,
-      dueDate: '2026-04-15',
-      closedAt: '2026-05-08',
-      status: 'COMPLETED',
-      delayDays: 14,
-    },
-    {
-      orderId: 'PO-0702',
-      direction: '수주',
-      counterparty: '청운테크(주)',
-      item: '브래킷 가공',
-      amount: 40_000_000,
-      dueDate: '2026-02-20',
-      closedAt: '2026-02-24',
-      status: 'CANCELED',
-      delayDays: 0,
-    },
-  ],
-  '대광금속(주)': [
-    {
-      orderId: 'PO-0912',
-      direction: '수주',
-      counterparty: '한성모터스(주)',
-      item: '프레스 금형 부품',
-      amount: 210_000_000,
-      dueDate: '2026-08-31',
-      closedAt: '2026-09-15',
-      status: 'COMPLETED',
-      delayDays: 0,
-    },
-    {
-      orderId: 'PO-0915',
-      direction: '발주',
-      counterparty: '세림소재(주)',
-      item: '냉연 강판',
-      amount: 80_000_000,
-      dueDate: '2026-08-10',
-      closedAt: '2026-08-28',
-      status: 'COMPLETED',
-      delayDays: 0,
-    },
-    {
-      orderId: 'PO-0833',
-      direction: '수주',
-      counterparty: '한성모터스(주)',
-      item: '프레스 금형 부품',
-      amount: 180_000_000,
-      dueDate: '2026-05-31',
-      closedAt: '2026-06-18',
-      status: 'COMPLETED',
-      delayDays: 2,
-    },
-  ],
-  '청운테크(주)': [
-    {
-      orderId: 'PO-0868',
-      direction: '수주',
-      counterparty: '에이스정밀(주)',
-      item: '전장 하네스',
-      amount: 320_000_000,
-      dueDate: '2026-07-15',
-      closedAt: '2026-08-05',
-      status: 'COMPLETED',
-      delayDays: 3,
-    },
-    {
-      orderId: 'PO-0871',
-      direction: '발주',
-      counterparty: '동진산업(주)',
-      item: '브래킷 가공',
-      amount: 85_000_000,
-      dueDate: '2026-06-30',
-      closedAt: '2026-07-22',
-      status: 'COMPLETED',
-      delayDays: 9,
-    },
-    {
-      orderId: 'PO-0790',
-      direction: '수주',
-      counterparty: '한성모터스(주)',
-      item: '전장 하네스',
-      amount: 150_000_000,
-      dueDate: '2026-04-30',
-      closedAt: '2026-05-02',
-      status: 'REJECTED',
-      delayDays: 0,
-    },
-  ],
-};
+const PAST_ORDERS: Record<string, PastOrder[]> = {};
 
 /** 예측 부실확률 → 신용위험 점수(0~100, 높을수록 위험)와 기업 화면과 같은 등급 */
 function riskScore(pd: number): { score: number; riskLabel: GradeStatus } {
@@ -556,9 +201,6 @@ function toDetail(src: Omit<ReviewApplication, 'riskStage'>): ReviewDetail {
 }
 
 // ---------- API ----------
-/** 이 목록 밖에서 이미 승인된 한도 합계 (상품 전체 한도 집계용) */
-const OTHER_APPROVED_LIMIT = 800_000_000;
-
 /** 은행 역할 공통 집계. 운영 대시보드에서도 씁니다. */
 export function bankSummary(): BankSummary {
   const approved = applications.filter((a) => a.status === 'APPROVED');
@@ -570,8 +212,8 @@ export function bankSummary(): BankSummary {
       signupPending: signupApps.filter((s) => s.status === 'PENDING').length,
     },
     product: {
-      guaranteeTotal: 20_000_000_000,
-      approvedLimitSum: OTHER_APPROVED_LIMIT + approved.reduce((s, a) => s + (a.amount ?? 0), 0),
+      guaranteeTotal: 50_000_000_000,
+      approvedLimitSum: approved.reduce((s, a) => s + (a.amount ?? 0), 0),
       loanBalanceSum: loanCounts().loanBalance,
     },
   };
@@ -806,138 +448,7 @@ export function mockUpdateCompanyReview(
 }
 
 // ---------- 체인 ----------
-type Order = [
-  orderId: string,
-  amount: number,
-  status: OrderStatus,
-  loan?: [string, number, string],
-];
-
-/** 기업 이름과 경보 단계, 그 사이 발주로 체인 하나를 만듭니다. 구분은 순서대로 시작 기업·1차·2차·3차. */
-function chain(id: string, nodes: [string, AlertStage][], orders: Order[]): Chain {
-  const tiers: ChainTier[] = ['시작 기업', '1차', '2차', '3차'];
-  return {
-    id,
-    rootName: nodes[0][0],
-    orderTotal: orders[0][1],
-    loanBalance: orders.reduce((s, o) => s + (o[3]?.[1] ?? 0), 0),
-    nodes: nodes.map(([name, stage], i) => ({ name, tier: tiers[i], stage })),
-    links: orders.map(([orderId]) => ({ orderId })),
-    rows: orders.map(([orderId, amount, status, loan], i) => ({
-      orderId,
-      from: nodes[i][0],
-      to: nodes[i + 1][0],
-      amount,
-      status,
-      loan: loan && { id: loan[0], amount: loan[1], statusLabel: loan[2] },
-    })),
-  };
-}
-
-const HS = '한성모터스(주)';
-const chains: Chain[] = [
-  chain(
-    'CH-1',
-    [
-      [HS, '정상'],
-      ['에이스정밀(주)', '정상'],
-      ['청운테크(주)', '관심'],
-      ['동진산업(주)', '주의'],
-    ],
-    [
-      ['PO-1001', 1_000_000_000, 'ACCEPTED', ['LN-1', 500_000_000, '실행']],
-      ['PO-1002', 400_000_000, 'PENDING', ['LN-14', 320_000_000, '승인 대기']],
-      ['PO-1003', 100_000_000, 'ACCEPTED', ['LN-7', 80_000_000, '연체']],
-    ],
-  ),
-  chain(
-    'CH-2',
-    [
-      [HS, '정상'],
-      ['대광금속(주)', '정상'],
-      ['세림소재(주)', '정상'],
-    ],
-    [
-      ['PO-1012', 240_000_000, 'ACCEPTED', ['LN-21', 150_000_000, '실행']],
-      ['PO-1019', 90_000_000, 'DELIVERED'],
-    ],
-  ),
-  chain(
-    'CH-3',
-    [
-      ['미래모빌리티(주)', '정상'],
-      [HS, '정상'],
-      ['대광금속(주)', '정상'],
-    ],
-    [
-      ['PO-2018', 600_000_000, 'RECEIVED', ['LN-9', 300_000_000, '실행']],
-      ['PO-2044', 200_000_000, 'ACCEPTED'],
-    ],
-  ),
-  chain(
-    'CH-4',
-    [
-      ['대한오토(주)', '정상'],
-      [HS, '정상'],
-      ['세진테크(주)', '관심'],
-      ['우진정공(주)', '정상'],
-    ],
-    [
-      ['PO-2031', 600_000_000, 'DELIVERED', ['LN-12', 600_000_000, '실행']],
-      ['PO-2052', 200_000_000, 'ACCEPTED', ['LN-17', 80_000_000, '실행']],
-      ['PO-2060', 80_000_000, 'PENDING'],
-    ],
-  ),
-  chain(
-    'CH-5',
-    [
-      ['그린EV(주)', '정상'],
-      [HS, '정상'],
-      ['청운테크(주)', '관심'],
-      ['동진산업(주)', '주의'],
-    ],
-    [
-      ['PO-2071', 900_000_000, 'ACCEPTED', ['LN-22', 400_000_000, '실행']],
-      ['PO-2075', 300_000_000, 'ACCEPTED', ['LN-23', 200_000_000, '실행']],
-      ['PO-2079', 60_000_000, 'PENDING'],
-    ],
-  ),
-  chain(
-    'CH-6',
-    [
-      ['동방모빌리티(주)', '정상'],
-      ['에이스정밀(주)', '정상'],
-      [HS, '정상'],
-    ],
-    [
-      ['PO-3002', 500_000_000, 'ACCEPTED', ['LN-25', 250_000_000, '실행']],
-      ['PO-3008', 150_000_000, 'DELIVERED'],
-    ],
-  ),
-  chain(
-    'CH-7',
-    [
-      ['서해조선(주)', '정상'],
-      ['남부중공업(주)', '관심'],
-      ['에이스정밀(주)', '정상'],
-      [HS, '정상'],
-    ],
-    [
-      ['PO-3101', 1_200_000_000, 'ACCEPTED', ['LN-27', 600_000_000, '실행']],
-      ['PO-3105', 300_000_000, 'ACCEPTED'],
-      ['PO-3110', 70_000_000, 'PENDING'],
-    ],
-  ),
-  // 대광금속이 금형·지그를 한성모터스 공구사업부에 맡긴 역방향 발주
-  chain(
-    'CH-8',
-    [
-      ['대광금속(주)', '정상'],
-      [HS, '정상'],
-    ],
-    [['PO-3204', 120_000_000, 'ACCEPTED', ['LN-29', 60_000_000, '실행']]],
-  ),
-];
+const chains: Chain[] = [];
 
 /**
  * 체인 조회: 기업을 검색하면 그 기업이 들어 있는 체인을 모두, 구분을 고르면 그 구분으로 들어 있는 체인만.
