@@ -1,4 +1,5 @@
-/* 백엔드 연결 전까지 쓰는 목업 데이터와 동작. 모든 기업·거래 데이터는 가상입니다. */
+/* 백엔드 연결 전까지 쓰는 목업 데이터와 동작. 모든 기업·거래 데이터는 가상입니다.
+ * 로컬 백엔드 시드(local-dev/seed-demo.sql)와 같이 계정만 있고, 발주·한도·대출·경보는 화면에서 직접 만듭니다. */
 import { ApiError, mockDelay } from '../api/client';
 import type {
   AlertsOverview,
@@ -21,9 +22,9 @@ import type {
   SignupRequest,
   SignupResponse,
 } from '../api/types';
-import { addSignupApplication } from './shared';
+import { addSignupApplication, signupApps, signupExtras } from './shared';
 
-const ME = { id: 'X', name: '한성모터스(주)' };
+const ME = { id: '1', name: '청운도금(주)' };
 const today = () => new Date().toISOString().slice(0, 10);
 const addDays = (d: string, n: number) => {
   const t = new Date(d + 'T00:00:00Z');
@@ -32,7 +33,7 @@ const addDays = (d: string, n: number) => {
 };
 
 // ---------- 로그인 ----------
-export const MOCK_ACCOUNT = { loginId: 'hansung', password: 'chainone1!' };
+export const MOCK_ACCOUNT = { loginId: 'chungwoon01', password: 'chainone1!' };
 const failCount: Record<string, number> = {};
 
 export function mockLoginCorp(loginId: string, password: string): Promise<LoginResponse> {
@@ -46,7 +47,7 @@ export function mockLoginCorp(loginId: string, password: string): Promise<LoginR
       ),
     );
   }
-  if (id === 'daegwang01') {
+  if (signupApps.some((a) => a.loginId === id && a.status === 'PENDING')) {
     return Promise.reject(
       new ApiError(
         '가입 승인 전입니다. 은행 승인 후 로그인할 수 있습니다.',
@@ -70,13 +71,13 @@ export function mockLoginCorp(loginId: string, password: string): Promise<LoginR
   }
   failCount[id] = 0;
   return mockDelay({
-    accessToken: 'mock-token-hansung',
+    accessToken: 'mock-token-chungwoon01',
     user: {
       type: 'corp',
       loginId: id,
       companyId: ME.id,
       companyName: ME.name,
-      companyRole: '원청기업',
+      companyRole: '협력기업',
       userName: '기업 관리자',
     },
   });
@@ -94,7 +95,7 @@ export function mockBankNetwork(): Promise<BankNetworkStatus> {
 }
 
 // ---------- 회원가입 ----------
-const takenIds = new Set(['hansung', 'ace', 'chungwoon', 'dongjin', 'daegwang01']);
+const takenIds = new Set(['chungwoon01']);
 
 export function mockCheckLoginId(loginId: string) {
   return mockDelay({ available: !takenIds.has(loginId) });
@@ -104,7 +105,7 @@ export function mockSignup(req: SignupRequest): Promise<SignupResponse> {
   if (takenIds.has(req.account.loginId)) {
     return Promise.reject(new ApiError('이미 쓰이는 아이디입니다.', 409, 'DUPLICATE_LOGIN_ID'));
   }
-  if (req.company.bizNo === '101-81-10001') {
+  if (req.company.bizNo === '305-81-30003') {
     return Promise.reject(
       new ApiError(
         '이미 가입된 사업자등록번호입니다. 기업당 하나의 계정만 만들 수 있습니다.',
@@ -154,7 +155,7 @@ interface MockOrder extends OrderDetail {
   limitBalance?: number;
 }
 
-const ACCOUNT = '우리은행 1005-301-882200';
+const ACCOUNT = '우리은행 1005-301-300003';
 
 function order(
   id: string,
@@ -205,9 +206,7 @@ function order(
     receiverName: receiver,
     quantity: Math.round(amount / 155000),
     unit: '개',
-    place: received
-      ? `${counterpartyName.replace('(주)', '')} 울산 2공장`
-      : '한성모터스(주) 화성 1공장',
+    place: received ? `${counterpartyName.replace('(주)', '')} 울산 2공장` : `${ME.name} 인천 공장`,
     payDueDate: addDays(dueDate, 50),
     account: received ? ACCOUNT : '우리은행 1005-402-221100',
     deliveredQuantity: 0, // 납품 등록 이후 단계는 toDetail에서 전량으로 채웁니다.
@@ -220,137 +219,7 @@ function order(
   };
 }
 
-const orders: MockOrder[] = [
-  order(
-    'PO-2051',
-    'received',
-    '시트 프레임 어셈블리',
-    '대한오토(주)',
-    1_240_000_000,
-    '2027-01-28',
-    'PENDING',
-    {
-      quantity: 8000,
-      unit: '세트',
-      limitBalance: 840_000_000,
-    },
-  ),
-  order(
-    'PO-2047',
-    'received',
-    '전장 하네스 모듈',
-    '대한오토(주)',
-    680_000_000,
-    '2027-01-15',
-    'PENDING',
-    {
-      limitBalance: 840_000_000,
-    },
-  ),
-  order(
-    'PO-2039',
-    'received',
-    '브레이크 캘리퍼',
-    '미래모빌리티(주)',
-    320_000_000,
-    '2026-12-30',
-    'PENDING',
-    {
-      limitBalance: 400_000_000,
-    },
-  ),
-  order(
-    'PO-2026',
-    'received',
-    '도어 트림 패널',
-    '대한오토(주)',
-    900_000_000,
-    '2026-12-18',
-    'DELIVERED',
-    {
-      loan: {
-        id: 'LN-12',
-        amount: 600_000_000,
-        status: 'EXECUTED',
-        executedAt: '2026-11-06',
-        dueDate: '2027-02-16',
-      },
-    },
-  ),
-  order(
-    'PO-2018',
-    'received',
-    '스티어링 브래킷',
-    '미래모빌리티(주)',
-    410_000_000,
-    '2026-12-05',
-    'RECEIVED',
-    {
-      loan: {
-        id: 'LN-9',
-        amount: 320_000_000,
-        status: 'EXECUTED',
-        executedAt: '2026-10-02',
-        dueDate: '2027-02-03',
-      },
-    },
-  ),
-  order(
-    'PO-1996',
-    'received',
-    '범퍼 마운트',
-    '대한오토(주)',
-    550_000_000,
-    '2026-11-10',
-    'COMPLETED',
-    {
-      loan: {
-        id: 'LN-4',
-        amount: 440_000_000,
-        status: 'REPAID',
-        executedAt: '2026-08-21',
-        repaidAt: '2026-11-12',
-      },
-    },
-  ),
-  order(
-    'PO-1001',
-    'sent',
-    '도어 모듈 브래킷',
-    '에이스정밀(주)',
-    1_000_000_000,
-    '2027-01-20',
-    'ACCEPTED',
-  ),
-  order(
-    'PO-1004',
-    'sent',
-    '와이어 하네스 커넥터',
-    '청운테크(주)',
-    450_000_000,
-    '2026-12-26',
-    'DELIVERED',
-  ),
-  order(
-    'PO-1007',
-    'sent',
-    '알루미늄 다이캐스팅',
-    '동진산업(주)',
-    720_000_000,
-    '2026-12-12',
-    'RECEIVED',
-  ),
-  order(
-    'PO-1009',
-    'sent',
-    '고무 실링 부품',
-    '에이스정밀(주)',
-    180_000_000,
-    '2027-02-05',
-    'PENDING',
-  ),
-  order('PO-1012', 'sent', '프레스 패널', '청운테크(주)', 560_000_000, '2027-02-14', 'PENDING'),
-];
+const orders: MockOrder[] = [];
 
 function todoOf(o: OrderDetail): string | undefined {
   if (o.direction === 'sent')
@@ -555,113 +424,38 @@ export function mockRequestLoan(orderId: string, amount: number) {
 }
 
 /**
- * 체인원에 가입 승인된 회원 기업(우리 회사 제외). 기업 검색에서 보이는 공개 정보만 담습니다.
- * 발주를 낼 수 있는 기업 목록도 여기서 만듭니다.
+ * 체인원에 가입 승인된 회원 기업(우리 회사 제외): 회원가입 뒤 운영 담당이 가입을 승인한 기업.
+ * 기업 검색에서 보이는 공개 정보만 담고, 발주를 낼 수 있는 기업 목록도 여기서 만듭니다.
  */
-const directory: CompanyPublicInfo[] = [
-  {
-    id: 'A',
-    name: '에이스정밀(주)',
-    ceoName: '김정밀',
-    industry: '자동차 부품 정밀 가공',
-    bizNo: '124-81-20011',
-    establishedOn: '2012-03-15',
-    address: '경기도 안산시 단원구 신원로 55',
-    phone: '031-490-1200',
-    url: 'www.aceprecision.example',
-  },
-  {
-    id: 'C',
-    name: '청운테크(주)',
-    ceoName: '박청운',
-    industry: '표면 처리 (도금·코팅)',
-    bizNo: '135-86-30022',
-    establishedOn: '2019-06-01',
-    address: '경기도 시흥시 공단1대로 204, 3층',
-    phone: '031-499-7700',
-  },
-  {
-    id: 'E',
-    name: '동진산업(주)',
-    ceoName: '이동진',
-    industry: '강판 절단·소재 가공',
-    bizNo: '140-81-40033',
-    establishedOn: '2023-02-10',
-    address: '경기도 시흥시 엠티브이북로 30',
-    phone: '031-433-5100',
-  },
-  {
-    id: 'F',
-    name: '세진테크(주)',
-    ceoName: '한세진',
-    industry: '전장 부품',
-    bizNo: '214-81-77003',
-    establishedOn: '2015-09-01',
-    address: '충청남도 아산시 탕정면 탕정로 88',
-    phone: '041-541-2200',
-    url: 'www.sejintech.example',
-  },
-  {
-    id: 'G',
-    name: '우진정공(주)',
-    ceoName: '오우진',
-    industry: '정밀 공구·금형',
-    bizNo: '305-86-11020',
-    establishedOn: '2010-04-20',
-    address: '대구광역시 달서구 성서공단로 120',
-    phone: '053-581-3300',
-  },
-  {
-    id: 'H',
-    name: '미래모빌리티(주)',
-    ceoName: '서미래',
-    industry: '완성차 제조',
-    bizNo: '110-81-55501',
-    establishedOn: '1998-07-01',
-    address: '서울특별시 강남구 테헤란로 300',
-    phone: '02-3456-7000',
-    url: 'www.miraemobility.example',
-    stockCode: '123450',
-  },
-  {
-    id: 'I',
-    name: '대한오토(주)',
-    ceoName: '강대한',
-    industry: '완성차 제조',
-    bizNo: '107-81-30002',
-    establishedOn: '1987-11-11',
-    address: '경기도 화성시 남양읍 남양로 500',
-    phone: '031-350-1000',
-    url: 'www.daehanauto.example',
-    stockCode: '004560',
-  },
-  {
-    id: 'J',
-    name: '그린EV(주)',
-    ceoName: '윤그린',
-    industry: '전기차 제조',
-    bizNo: '220-88-61234',
-    establishedOn: '2018-01-22',
-    address: '경기도 평택시 포승읍 평택항로 77',
-    phone: '031-680-4400',
-    url: 'www.greenev.example',
-  },
-];
+function directory(): CompanyPublicInfo[] {
+  return signupApps
+    .filter((a) => a.status === 'APPROVED')
+    .map((a) => {
+      const x = signupExtras[a.id];
+      return {
+        id: a.id,
+        name: a.companyName,
+        ceoName: a.ceoName,
+        industry: a.industry,
+        bizNo: a.bizNo,
+        establishedOn: '',
+        address: x ? `${x.address} ${x.addressDetail}`.trim() : '',
+        phone: x?.manager.phone ?? '',
+      };
+    });
+}
 
-const counterparties: Counterparty[] = directory.map(({ id, name, bizNo }) => ({
-  id,
-  name,
-  bizNo,
-}));
+const counterparties = (): Counterparty[] =>
+  directory().map(({ id, name, bizNo }) => ({ id, name, bizNo }));
 
 export function mockCounterparties() {
-  return mockDelay(counterparties);
+  return mockDelay(counterparties());
 }
 
 /** 기업 검색 — 기업명·업종·사업자등록번호로 찾기 */
 export function mockSearchCompanies(query: string) {
   const q = query.trim().replace(/-/g, '');
-  const list = directory.filter(
+  const list = directory().filter(
     (c) =>
       !q || c.name.includes(q) || c.industry.includes(q) || c.bizNo.replace(/-/g, '').includes(q),
   );
@@ -670,7 +464,7 @@ export function mockSearchCompanies(query: string) {
 
 /** 기업 상세 — 공개 정보와, 내 발주 기록으로 센 우리 회사와의 거래 건수 */
 export function mockCompanyDetail(id: string): Promise<CompanyPublicDetail> {
-  const c = directory.find((x) => x.id === id);
+  const c = directory().find((x) => x.id === id);
   if (!c) return Promise.reject(new ApiError('기업을 찾을 수 없습니다.', 404, 'NOT_FOUND'));
   const mine = orders.filter((o) => o.counterpartyName === c.name);
   return mockDelay({
@@ -683,9 +477,9 @@ export function mockCompanyDetail(id: string): Promise<CompanyPublicDetail> {
 }
 
 export function mockCreateOrder(req: CreateOrderRequest) {
-  const cp = counterparties.find((c) => c.id === req.receiverId);
+  const cp = counterparties().find((c) => c.id === req.receiverId);
   if (!cp) return Promise.reject(new ApiError('받는 기업을 선택해 주세요.', 400, 'INVALID'));
-  const id = 'PO-' + (1013 + orders.filter((o) => o.direction === 'sent').length);
+  const id = 'PO-' + (1001 + orders.filter((o) => o.direction === 'sent').length);
   const o = order(id, 'sent', req.item, cp.name, req.amount, req.dueDate, 'PENDING', {
     quantity: req.quantity,
     place: req.place,
@@ -711,9 +505,9 @@ export function mockHome(): Promise<CorpHome> {
   return mockDelay({
     company: {
       name: ME.name,
-      industry: '자동차 부품 조립',
-      ceoName: '이한성',
-      bizNo: '101-81-10001',
+      industry: '도금·표면처리',
+      ceoName: '오청운',
+      bizNo: '305-81-30003',
     },
     asOf: today(),
     summary: {
@@ -724,7 +518,7 @@ export function mockHome(): Promise<CorpHome> {
       limitApproved,
       limitUsed,
       limitMax: limit.maxAmount,
-      alertCount: 1,
+      alertCount: 0,
     },
     received: received.map(toSummary),
     sent: sent.map(toSummary),
@@ -787,9 +581,9 @@ const CORP_GRADE_PRESETS: Record<GradeStatus, NonNullable<FundOverview['grade']>
   },
 };
 
-/** 우리 회사의 기업 한도 신청 상태와 신용위험 평가 (새로고침하면 미신청으로 돌아갑니다) */
+/** 우리 회사의 기업 한도 신청 상태와 신용위험 평가 (새로고침하면 미신청·평가 없음으로 돌아갑니다) */
 let corpLimitApplication: Omit<CorpLimitApplication, 'maxAmount'> = { status: 'NONE' };
-let corpGrade: FundOverview['grade'] = CORP_GRADE_PRESETS.STABLE;
+let corpGrade: FundOverview['grade'] = null;
 
 function corpLimitView(): CorpLimitApplication {
   const approved =
@@ -903,43 +697,18 @@ export function mockFund(): Promise<FundOverview> {
 
 // ---------- 경보 ----------
 export function mockAlerts(): Promise<AlertsOverview> {
-  return mockDelay({
-    current: [
-      {
-        companyName: '동진산업(주)',
-        stage: '주의',
-        reasons: ['상환 지연 12일 (+20)', '발주 급감, 전월 대비 -45% (+20)', '납품 지연 2건 (+10)'],
-        impact: '진행 중인 발주 1건 7억 2,000만 원 · 내 거래의 19%',
-      },
-    ],
-    resolved: [
-      {
-        companyName: '청운테크(주)',
-        stage: '정상',
-        reasons: ['지급 지연이 해소되었습니다.'],
-        impact: '',
-        resolvedAt: '2026-11-10',
-      },
-      {
-        companyName: '에이스정밀(주)',
-        stage: '정상',
-        reasons: ['납품 지연이 해소되었습니다.'],
-        impact: '',
-        resolvedAt: '2026-10-28',
-      },
-    ],
-  });
+  return mockDelay({ current: [], resolved: [] });
 }
 
 // ---------- 내 정보 ----------
 const myInfo: MyInfo = {
   company: {
     name: ME.name,
-    bizNo: '101-81-10001',
-    ceoName: '이한성',
-    industry: '자동차 부품 조립',
-    address: '경기도 화성시 우정읍 화성로 1200',
-    email: 'buy@hansung.example',
+    bizNo: '305-81-30003',
+    ceoName: '오청운',
+    industry: '도금·표면처리',
+    address: '인천 남동구 남동대로 215 3블록',
+    email: 'fin@chungwoon.example',
   },
   consents: [
     {
@@ -964,10 +733,10 @@ const myInfo: MyInfo = {
       agreedAt: '2026-03-02',
     },
   ],
-  payoutAccount: { bankCode: '020', accountCode: '1005-301-100001' },
+  payoutAccount: { bankCode: '020', accountCode: '1005-301-300003' },
   account: {
-    loginId: 'hansung',
-    accountType: '원청기업 (은행 발급 계정)',
+    loginId: 'chungwoon01',
+    accountType: '협력기업',
     lastLogin: '2026.11.23 09:30',
     passwordChangedAt: '2026-09-01',
   },

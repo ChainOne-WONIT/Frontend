@@ -12,7 +12,7 @@ import { bankSummary } from './bank';
 import { addAudit, auditLogs, nowStamp, signupApps, signupExtras } from './shared';
 
 const AS_OF = '2026-11-23';
-const OPERATOR = '박서진(운영)';
+const OPERATOR = '박서연(운영)';
 
 export function mockOpsDashboard(): Promise<OpsDashboard> {
   return mockDelay({

@@ -17,10 +17,10 @@ import type {
 import { won } from '../lib/format';
 import { bankSummary } from './bank';
 import { alertBase, computeAlerts, DONE_BEFORE, events, loans, paymentDelays } from './loan-data';
-import { addAudit, markMessageHandled, nowStamp, settings } from './shared';
+import { addAudit, markMessageHandled, nowStamp, settings, signupApps } from './shared';
 
 const AS_OF = '2026-11-23';
-const OFFICER = '이도윤(여신)';
+const OFFICER = '정여신(여신)';
 const today = () => nowStamp().slice(0, 10);
 const addDays = (d: string, n: number) => {
   const t = new Date(d + 'T00:00:00Z');
@@ -220,19 +220,15 @@ export function mockAlertAction(id: string, type: AlertActionType): Promise<Aler
 
 // ---------- 이벤트 신호 ----------
 const SEVERE: RiskEventType[] = ['부도', '회생 신청', '휴·폐업'];
-const COMPANIES = [
-  '한성모터스(주)',
-  '에이스정밀(주)',
-  '청운테크(주)',
-  '동진산업(주)',
-  '대광금속(주)',
-  '세진테크(주)',
-  '세림소재(주)',
+/** 이벤트를 등록할 수 있는 기업: 청운도금(주)과 운영 담당이 가입을 승인한 기업 */
+const companies = () => [
+  '청운도금(주)',
+  ...signupApps.filter((a) => a.status === 'APPROVED').map((a) => a.companyName),
 ];
 let seq = 0;
 
 function eventsOverview(): RiskEvents {
-  return { asOf: AS_OF, companies: COMPANIES, events };
+  return { asOf: AS_OF, companies: companies(), events };
 }
 
 export function mockRiskEvents(): Promise<RiskEvents> {
