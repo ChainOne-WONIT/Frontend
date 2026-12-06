@@ -1,7 +1,7 @@
 import { decodeJwt, mockOnly, request, USE_MOCK } from './client';
 import type { BankLoginResponse, BankNetworkStatus, BankRole, LoginResponse } from './types';
 import * as mock from '../mocks/db';
-import { mockLoginBank } from '../mocks/bank';
+import { MOCK_BANK_ACCOUNTS, mockLoginBank } from '../mocks/bank';
 
 /** 백엔드 LoginResponse */
 interface TokenResult {
@@ -23,7 +23,10 @@ const BANK_ROLE: Record<string, { role: BankRole; roleLabel: string }> = {
 
 /** 기업 로그인 — POST /api/v1/auth/companies/login */
 export async function loginCorp(loginId: string, password: string): Promise<LoginResponse> {
-  if (USE_MOCK) return mock.mockLoginCorp(loginId, password);
+  // 실서버 모드에서도 목업 계정으로 로그인하면 그 세션은 목업 데이터로 동작합니다.
+  const mockAccount =
+    loginId.trim() === mock.MOCK_ACCOUNT.loginId && password === mock.MOCK_ACCOUNT.password;
+  if (USE_MOCK || mockAccount) return mock.mockLoginCorp(loginId, password);
   const { accessToken } = await request<TokenResult>('POST', '/api/v1/auth/companies/login', {
     loginId,
     password,
@@ -56,7 +59,11 @@ export function checkBankNetwork(): Promise<BankNetworkStatus> {
 
 /** 은행 직원 로그인 — POST /api/v1/auth/employees/login (loginId = 직원번호) */
 export async function loginBank(employeeNo: string, password: string): Promise<BankLoginResponse> {
-  if (USE_MOCK) return mockLoginBank(employeeNo, password);
+  // 실서버에 직원 계정이 없을 때도 목업 직원 계정으로 들어가 볼 수 있습니다. (그 세션은 목업 데이터)
+  const mockAccount = MOCK_BANK_ACCOUNTS.some(
+    (a) => a.employeeNo === employeeNo.trim() && a.password === password,
+  );
+  if (USE_MOCK || mockAccount) return mockLoginBank(employeeNo.trim(), password);
   const { accessToken } = await request<TokenResult>('POST', '/api/v1/auth/employees/login', {
     loginId: employeeNo,
     password,
