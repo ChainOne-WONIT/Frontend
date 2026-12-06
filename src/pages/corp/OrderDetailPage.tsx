@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
+import { USE_MOCK } from '../../api/client';
 import { deliverOrder, getOrder, increaseLoan, orderAction, requestLoan } from '../../api/corp';
 import type { OrderAction, OrderDetail } from '../../api/types';
 import {
@@ -21,7 +22,7 @@ import { LoanApplyModal } from './LoanApplyModal';
 const CONFIRM: Partial<Record<OrderAction, string>> = {
   reject: '이 발주를 반려할까요? 반려하면 되돌릴 수 없습니다.',
   cancel: '이 발주를 취소할까요? 취소하면 되돌릴 수 없습니다.',
-  reportUnpaid: '대금을 받지 못했다고 신고할까요? 은행 담당자에게 알림이 갑니다.',
+  reportUnpaid: '대금이 입금되지 않았다고 신고할까요? 은행 담당자에게 알림이 갑니다.',
 };
 
 export function OrderDetailPage() {
@@ -208,8 +209,10 @@ function receivedAction(o: OrderDetail, btn: Btn, deliverBtn: ReactNode): ReactN
                 </b>
                 . 나머지도 이어서 등록해 주세요.
               </>
-            ) : (
+            ) : USE_MOCK ? (
               '납품한 수량만큼 등록해 주세요. 나눠서 등록할 수 있고, 전량을 채우면 보낸 기업이 수령을 확인합니다.'
+            ) : (
+              '물품을 모두 납품했으면 납품 등록을 눌러 주세요. 전량 납품으로 등록되고, 보낸 기업이 수령을 확인합니다.'
             )}
           </span>
         </div>
@@ -229,10 +232,20 @@ function receivedAction(o: OrderDetail, btn: Btn, deliverBtn: ReactNode): ReactN
         </Waiting>
       );
     case 'PAID':
+      if (o.unpaidReported)
+        return (
+          <div className="detail-action">
+            {btn('입금 확인', 'confirmPayment')}
+            <span className="small muted">
+              미입금 신고가 접수되었습니다. 은행 담당자가 {o.senderName}의 지급을 확인하고 있습니다.
+              늦게라도 입금되면 입금 확인을 눌러 주세요.
+            </span>
+          </div>
+        );
       return (
         <div className="detail-action">
-          {btn('받았음', 'confirmPayment')}
-          {btn('받지 못함', 'reportUnpaid', 'danger')}
+          {btn('입금 확인', 'confirmPayment')}
+          {btn('미입금 신고', 'reportUnpaid', 'danger')}
           <span className="small muted">
             {o.senderName}가 {won(o.amount)} 지급을 등록했습니다{o.paidAt ? ` (${o.paidAt})` : ''}.
             계좌 입금을 확인해 주세요.
@@ -334,7 +347,7 @@ function LoanCard({
   return (
     <Card
       title="이 발주로 받은 생산자금"
-      right={<span className="small muted">발주금액의 80%까지, 거래 상대별 한도 안에서</span>}
+      right={<span className="small muted">발주금액의 80%까지, 기업 한도 잔액 안에서</span>}
     >
       {o.loan ? (
         <div className="list__item">
@@ -349,14 +362,26 @@ function LoanCard({
               ) : null}
             </div>
             <div className="list__sub">
-              실행 {o.loan.executedAt}
-              {o.loan.status === 'REPAID'
-                ? ` · 상환 ${o.loan.repaidAt} (대금에서 자동 회수)`
-                : ` · 만기 ${o.loan.dueDate} · 대금이 들어오면 자동 회수`}
+              {o.loan.status === 'REQUESTED' ? (
+                '은행 승인을 기다리고 있습니다. 승인되면 바로 실행됩니다.'
+              ) : o.loan.status === 'HOLD' ? (
+                '은행이 신청을 보류했습니다. 은행 담당자에게 문의해 주세요.'
+              ) : (
+                <>
+                  실행 {o.loan.executedAt}
+                  {o.loan.status === 'REPAID'
+                    ? ` · 상환 ${o.loan.repaidAt} (대금에서 자동 회수)`
+                    : ` · 만기 ${o.loan.dueDate} · 대금이 들어오면 자동 회수`}
+                </>
+              )}
             </div>
           </div>
           {o.loan.status === 'REPAID' ? (
             <Pill tone="ok">상환 완료</Pill>
+          ) : o.loan.status === 'REQUESTED' ? (
+            <Pill tone="default">승인 대기</Pill>
+          ) : o.loan.status === 'HOLD' ? (
+            <Pill tone="warn">보류</Pill>
           ) : o.loan.canIncrease && o.loan.maxAmount ? (
             <>
               <button

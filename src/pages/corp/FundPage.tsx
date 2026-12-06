@@ -26,7 +26,7 @@ const GRADE_TONE: Record<GradeStatus, PillTone> = {
 };
 
 /** 신용위험 평가 카드: 게이지, 등급, 추정 부실확률, 판정 근거 */
-function RiskCard({ grade }: { grade: FundOverview['grade'] }) {
+function RiskCard({ grade }: { grade: NonNullable<FundOverview['grade']> }) {
   return (
     <Card title="신용위험 평가" className="risk-card">
       <RiskGauge score={grade.score} />
@@ -271,7 +271,7 @@ function LimitApplyPanel({
       <>
         <div className="grid-side">
           <ApprovedLimitCard application={application} onChanged={onChanged} />
-          <RiskCard grade={grade} />
+          {grade && <RiskCard grade={grade} />}
         </div>
         {USE_MOCK && application.status === 'REAPPLYING' && <DemoReviewPanel onDone={onChanged} />}
       </>
@@ -329,7 +329,7 @@ export type FundView = 'apply' | 'loans' | 'limits';
 const VIEW_HEAD: Record<FundView, { title: string; sub: string }> = {
   apply: {
     title: '생산자금 신청',
-    sub: '수락된 발주를 근거로, 거래 상대별 한도 안에서 발주금액의 80%까지 빌릴 수 있습니다.',
+    sub: '수락된 발주를 근거로, 기업 한도 잔액 안에서 발주금액의 80%까지 빌릴 수 있습니다.',
   },
   loans: { title: '대출 현황', sub: '실행된 생산자금 대출과 만기·상환 상태를 확인합니다.' },
   limits: {
@@ -370,7 +370,11 @@ export function FundPage({ view }: { view: FundView }) {
   const apply = async (orderId: string, amount: number) => {
     setMsg('');
     const o = await requestLoan(orderId, amount);
-    setMsg(`${o.loan?.id} 생산자금 ${won(o.loan?.amount)}이 실행되었습니다.`);
+    setMsg(
+      o.loan?.status === 'REQUESTED'
+        ? `${o.loan.id} 생산자금 ${won(o.loan.amount)}을 신청했습니다. 은행 승인 뒤 실행됩니다.`
+        : `${o.loan?.id} 생산자금 ${won(o.loan?.amount)}이 실행되었습니다.`,
+    );
     reload();
   };
 
@@ -509,6 +513,10 @@ export function FundPage({ view }: { view: FundView }) {
                   <td>
                     {l.status === 'REPAID' ? (
                       <Pill tone="ok">상환 완료</Pill>
+                    ) : l.status === 'REQUESTED' ? (
+                      <Pill tone="default">승인 대기</Pill>
+                    ) : l.status === 'HOLD' ? (
+                      <Pill tone="warn">보류</Pill>
                     ) : l.canIncrease ? (
                       <button
                         type="button"

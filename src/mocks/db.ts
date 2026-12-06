@@ -178,7 +178,7 @@ function order(
     ['DELIVERED', '납품 등록', receiver],
     ['RECEIVED', '수령 확인', sender],
     ['PAID', '지급 등록', sender],
-    ['COMPLETED', '받았음 확인 · 지급 완료', receiver],
+    ['COMPLETED', '입금 확인 · 지급 완료', receiver],
   ];
   const order: OrderStatus[] = [
     'PENDING',
@@ -452,11 +452,11 @@ export function mockOrderAction(id: string, action: OrderAction): Promise<OrderD
       () => {
         o.status = 'COMPLETED';
         o.completedAt = d;
-        push('받았음 확인 · 지급 완료');
+        push('입금 확인 · 지급 완료');
         if (o.loan) Object.assign(o.loan, { status: 'REPAID', repaidAt: d });
       },
     ],
-    reportUnpaid: ['received', 'PAID', () => push('받지 못함 신고')],
+    reportUnpaid: ['received', 'PAID', () => ((o.unpaidReported = true), push('미입금 신고'))],
     cancel: ['sent', 'PENDING', () => ((o.status = 'CANCELED'), push('발주 취소'))],
     receive: [
       'sent',
@@ -754,7 +754,7 @@ function corpLimitBasis(): NonNullable<CorpLimitApplication['basis']> {
 }
 
 /** 등급별 신용위험 평가 예시 (심사 결과 시연 버튼으로 고른 등급이 화면에 나옵니다) */
-const CORP_GRADE_PRESETS: Record<GradeStatus, FundOverview['grade']> = {
+const CORP_GRADE_PRESETS: Record<GradeStatus, NonNullable<FundOverview['grade']>> = {
   STABLE: {
     label: 'STABLE',
     pd: 1.2,
@@ -849,12 +849,13 @@ export function mockCompleteCorpLimitReview(label: GradeStatus): Promise<CorpLim
   if (corpLimitApplication.status !== 'REVIEWING' && corpLimitApplication.status !== 'REAPPLYING') {
     return Promise.reject(new ApiError('심사 중인 기업 한도 신청이 없습니다.', 409, 'NO_REVIEW'));
   }
-  corpGrade = CORP_GRADE_PRESETS[label];
+  const grade = CORP_GRADE_PRESETS[label];
+  corpGrade = grade;
   corpLimitApplication = {
     ...corpLimitApplication,
     status: 'APPROVED',
-    approvedScore: corpGrade.score,
-    approvedAmount: corpLimitByScore(corpGrade.score),
+    approvedScore: grade.score,
+    approvedAmount: corpLimitByScore(grade.score),
     approvedAt: today(),
   };
   return mockDelay(corpLimitView());
@@ -864,33 +865,6 @@ export function mockFund(): Promise<FundOverview> {
   const received = orders.filter((o) => o.direction === 'received');
   return mockDelay({
     limitApplication: corpLimitView(),
-    limits: [
-      {
-        counterpartyId: 'D',
-        counterpartyName: '대한오토(주)',
-        status: 'APPROVED',
-        amount: 2_200_000_000,
-        approvedRate: 80,
-        used: 1_360_000_000,
-        expireAt: '2027-10-30',
-      },
-      {
-        counterpartyId: 'M',
-        counterpartyName: '미래모빌리티(주)',
-        status: 'APPROVED',
-        amount: 800_000_000,
-        approvedRate: 70,
-        used: 400_000_000,
-        expireAt: '2027-08-14',
-      },
-      {
-        counterpartyId: 'H',
-        counterpartyName: '한빛오토텍(주)',
-        status: 'PENDING_GUARANTEE',
-        appliedAt: '2026-11-18',
-      },
-      { counterpartyId: 'S', counterpartyName: '세원기공(주)', status: 'NONE' },
-    ],
     grade: corpGrade,
     // 신청 목록: "수락 및 납품 등록" 단계(ACCEPTED·DELIVERED)이면서 아직 생산자금을 한 번도 신청하지 않은 발주만
     applicable: received
@@ -990,6 +964,7 @@ const myInfo: MyInfo = {
       agreedAt: '2026-03-02',
     },
   ],
+  payoutAccount: { bankCode: '020', accountCode: '1005-301-100001' },
   account: {
     loginId: 'hansung',
     accountType: '원청기업 (은행 발급 계정)',

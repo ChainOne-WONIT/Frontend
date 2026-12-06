@@ -16,6 +16,7 @@ import { useAsync } from '../../../lib/useAsync';
 import { useFKeys } from '../../../lib/useFKeys';
 import { ReviewReasonWindow } from './ReviewReason';
 import { pendingLabel, pendingTone, stageText, stageTone } from './review-format';
+import { share } from '../../../lib/format';
 
 const eok = (n: number) => (n / 1e8).toFixed(1);
 
@@ -98,7 +99,7 @@ export function ReviewDashboardPage() {
                 },
                 {
                   label: '승인 한도 합계',
-                  value: `${eok(data.product.approvedLimitSum)} (${((data.product.approvedLimitSum / data.product.guaranteeTotal) * 100).toFixed(1)}%)`,
+                  value: `${eok(data.product.approvedLimitSum)} (${share(data.product.approvedLimitSum, data.product.guaranteeTotal)})`,
                   right: true,
                   strong: true,
                 },
@@ -223,7 +224,7 @@ export function ReviewDashboardPage() {
                     <tr key={k}>
                       <td>{k}</td>
                       <td className="r">{eok(v)}</td>
-                      <td className="r">{((v / data.product.guaranteeTotal) * 100).toFixed(1)}%</td>
+                      <td className="r">{share(v, data.product.guaranteeTotal)}</td>
                     </tr>
                   ))}
                 </tbody>

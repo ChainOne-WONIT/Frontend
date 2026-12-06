@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { getMyInfo, updateConsent } from '../../api/corp';
 import { Card, ErrorBox, KeyValue, Loading, Note, Pill } from '../../components/ui';
 import { PageHead } from '../../layouts/CorpLayout';
+import { bankName } from '../../lib/banks';
 import { useAsync } from '../../lib/useAsync';
 
 export function MyInfoPage() {
@@ -82,6 +83,12 @@ export function MyInfoPage() {
             ['아이디', a.loginId],
             ['계정 유형', a.accountType],
             ['최근 접속', a.lastLogin],
+            [
+              '대금 수령 계좌',
+              data.payoutAccount
+                ? `${bankName(data.payoutAccount.bankCode)} ${data.payoutAccount.accountCode}`
+                : '등록된 계좌가 없습니다. 은행 담당자에게 등록을 요청해 주세요.',
+            ],
             [
               '비밀번호',
               <span className="row-gap" key="pw">

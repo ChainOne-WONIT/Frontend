@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { USE_MOCK } from '../../../api/client';
 import { cancelEvent, getRiskEvents, registerEvent } from '../../../api/loan';
 import type { RiskEvents, RiskEventType } from '../../../api/types';
 import {
@@ -135,8 +136,12 @@ function EventsBody({ data, onChange }: { data: RiskEvents; onChange: (d: RiskEv
                 <input
                   className="tf"
                   aria-label="등급 변화 (선택)"
-                  placeholder="신용등급 하락일 때 예: BB → BB-"
-                  disabled={type !== '신용등급 하락'}
+                  placeholder={
+                    USE_MOCK
+                      ? '신용등급 하락일 때 예: BB → BB-'
+                      : '저장할 칸이 없어 입력하지 않습니다'
+                  }
+                  disabled={!USE_MOCK || type !== '신용등급 하락'}
                   value={detail}
                   onChange={(e) => setDetail(e.target.value)}
                 />
@@ -192,6 +197,9 @@ function EventsBody({ data, onChange }: { data: RiskEvents; onChange: (d: RiskEv
               <td className="act">
                 {e.cancelled ? (
                   <span className="tt-muted">취소됨</span>
+                ) : !USE_MOCK ? (
+                  // 이벤트 테이블에 취소 칸이 없어 등록한 이벤트는 취소할 수 없습니다.
+                  <span className="tt-muted">-</span>
                 ) : (
                   <button
                     type="button"

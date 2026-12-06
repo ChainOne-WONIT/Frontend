@@ -4,6 +4,7 @@ import type { ConsentKey, SignupResponse } from '../../api/types';
 import { Icon } from '../../components/Icon';
 import { PostcodeModal } from '../../components/PostcodeModal';
 import { Checkbox, Note } from '../../components/ui';
+import { BANKS, isAccountNo } from '../../lib/banks';
 
 const INDUSTRIES = [
   '자동차 부품 제조',
@@ -40,6 +41,8 @@ const empty = {
   phone3: '',
   emailId: '',
   emailDomain: '',
+  bankCode: '',
+  accountNo: '',
 };
 type Form = typeof empty;
 type Errors = Partial<Record<keyof Form | 'biz' | 'phone' | 'email', string>>;
@@ -113,6 +116,9 @@ export function InfoStep({ consents, onBack, onDone }: Props) {
       e.phone = '휴대폰 번호를 확인해 주세요.';
     if (!f.emailId.trim() || !/^[\w.-]+\.[a-z]{2,}$/i.test(f.emailDomain))
       e.email = '이메일 주소를 확인해 주세요.';
+    if (!f.bankCode) e.bankCode = '은행을 선택해 주세요.';
+    else if (!isAccountNo(f.accountNo.trim()))
+      e.bankCode = '계좌번호를 숫자 10~14자리로 입력해 주세요. (- 는 넣어도 됩니다)';
     return e;
   };
 
@@ -147,6 +153,7 @@ export function InfoStep({ consents, onBack, onDone }: Props) {
           email: `${f.emailId.trim()}@${f.emailDomain.trim()}`,
         },
         notifications: notify,
+        payoutAccount: { bankCode: f.bankCode, accountCode: f.accountNo.trim() },
       });
       onDone(r);
     } catch (err) {
@@ -365,6 +372,43 @@ export function InfoStep({ consents, onBack, onDone }: Props) {
                 <option key={d}>{d}</option>
               ))}
             </select>
+          </Row>
+        </Group>
+
+        <Group title="대금 수령 계좌">
+          <Row
+            label="은행 · 계좌번호"
+            required
+            error={errors.bankCode}
+            help="기업 명의 계좌를 입력해 주세요. 발주 대금을 받고, 생산자금을 실행·회수하는 계좌로 쓰입니다."
+          >
+            <select
+              className={`input${errors.bankCode ? ' input--error' : ''}`}
+              style={{ width: 180 }}
+              value={f.bankCode}
+              onChange={set('bankCode')}
+              aria-label="은행"
+            >
+              <option value="">은행 선택</option>
+              {BANKS.map((b) => (
+                <option key={b.code} value={b.code}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+            <input
+              className={`input${errors.bankCode ? ' input--error' : ''}`}
+              style={{ width: 260 }}
+              placeholder="계좌번호 (예: 1005-301-200002)"
+              value={f.accountNo}
+              onChange={(e) => {
+                const v = e.target.value.replace(/[^\d-]/g, '').slice(0, 20);
+                setF((p) => ({ ...p, accountNo: v }));
+                setErrors((p) => ({ ...p, bankCode: undefined }));
+              }}
+              inputMode="numeric"
+              aria-label="계좌번호"
+            />
           </Row>
         </Group>
 

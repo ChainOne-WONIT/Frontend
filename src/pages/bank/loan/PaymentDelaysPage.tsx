@@ -24,7 +24,7 @@ function daysLate(asOf: string, due: string) {
   return Math.max(0, Math.round((Date.parse(asOf.slice(0, 10)) - Date.parse(due)) / DAY));
 }
 
-/** [L0240] 대금 지급 지연 (단말형). 받는 기업이 "받지 못함"을 누른 발주를 봅니다. */
+/** [L0240] 대금 지급 지연 (단말형). 받는 기업이 "미입금 신고"를 누른 발주를 봅니다. */
 export function PaymentDelaysPage() {
   const navigate = useNavigate();
   const { data, error, loading, reload } = useAsync(getLoans, [], { refreshOnChange: true });

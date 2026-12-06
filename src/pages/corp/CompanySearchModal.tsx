@@ -9,6 +9,7 @@ import './company-search.css';
 
 /** 설립일로 업력(년) */
 function yearsSince(date: string) {
+  if (!date) return '-';
   const d = new Date(date + 'T00:00:00');
   const now = new Date();
   let y = now.getFullYear() - d.getFullYear();
@@ -174,7 +175,10 @@ function CompanyDetail({
           ['대표자', c.ceoName],
           ['업종', c.industry],
           ['사업자등록번호', c.bizNo],
-          ['설립일', `${c.establishedOn} (업력 ${yearsSince(c.establishedOn)}년)`],
+          [
+            '설립일',
+            c.establishedOn ? `${c.establishedOn} (업력 ${yearsSince(c.establishedOn)}년)` : '-',
+          ],
           ['주소', c.address],
           ['대표 전화', c.phone],
           [
