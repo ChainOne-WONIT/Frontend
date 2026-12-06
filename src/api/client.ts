@@ -6,15 +6,33 @@
  */
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
-/** VITE_USE_MOCK=false 로 두면 실제 백엔드를 호출합니다. 기본값은 목업입니다. */
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+/** VITE_USE_MOCK=true로 빌드하면 모든 화면이 목업으로 동작합니다. 값이 없거나 false면 실제 백엔드를 호출합니다. */
+const MOCK_BUILD = import.meta.env.VITE_USE_MOCK === 'true';
+
+/** 목업 로그인이 발급하는 토큰의 앞부분. 이 토큰으로 로그인한 세션은 목업 데이터로 동작합니다. */
+export const MOCK_TOKEN_PREFIX = 'mock-token-';
 
 const TOKEN_KEY = 'chainone.accessToken';
 
+const isMockToken = (token: string | null) => !!token?.startsWith(MOCK_TOKEN_PREFIX);
+
+/**
+ * 지금 목업 데이터로 동작하는지.
+ * 목업 빌드이거나, 실서버 모드에서 목업 계정(src/mocks의 시연 계정)으로 로그인한 세션이면 true.
+ * 로그인·로그아웃 때 tokenStore가 다시 정합니다.
+ */
+export let USE_MOCK = MOCK_BUILD || isMockToken(sessionStorage.getItem(TOKEN_KEY));
+
 export const tokenStore = {
   get: () => sessionStorage.getItem(TOKEN_KEY),
-  set: (token: string) => sessionStorage.setItem(TOKEN_KEY, token),
-  clear: () => sessionStorage.removeItem(TOKEN_KEY),
+  set: (token: string) => {
+    sessionStorage.setItem(TOKEN_KEY, token);
+    USE_MOCK = MOCK_BUILD || isMockToken(token);
+  },
+  clear: () => {
+    sessionStorage.removeItem(TOKEN_KEY);
+    USE_MOCK = MOCK_BUILD;
+  },
 };
 
 export class ApiError extends Error {
