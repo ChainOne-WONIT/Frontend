@@ -65,8 +65,10 @@ npm run dev            # http://localhost:5173
 | `/bank/review/chain`              | 발주 체인 조회 (기업 검색 + 체인 그림)                                    |
 | `/bank/review/chain-loans`        | 체인 대출 현황 (같은 검색 + 체인 안의 발주와 대출)                        |
 | `/bank/ops`                       | 운영 대시보드                                                             |
-| `/bank/ops/signups`               | 기업 가입 승인 (승인·반려)                                                |
+| `/bank/ops/signups`               | 기업 가입 승인 — 승인 대기 목록 (승인·반려)                               |
 | `/bank/ops/signups/:id`           | 가입 신청 상세 (조회 사유를 고른 뒤 열림, 승인·반려)                      |
+| `/bank/ops/rejected`              | 반려 — 반려한 가입 신청 (기업명 검색)                                     |
+| `/bank/ops/approved`              | 최근 승인 — 승인한 가입 신청 (기업명 검색)                                |
 | `/bank/ops/logs`                  | 처리·조회 기록 (열람만)                                                   |
 | `/bank/loan`                      | 여신 대시보드                                                             |
 | `/bank/loan/pending`              | 승인 대기 (승인 대기·보류 신청, 확인 항목)                                |
