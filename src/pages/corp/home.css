@@ -310,12 +310,6 @@ button.bcard:hover {
 .dot--green {
   background: #22c55e;
 }
-.dot--violet {
-  background: #8b5cf6;
-}
-.dot--teal {
-  background: #14b8a6;
-}
 
 /* 진행 중 발주: 받은/낸 비율 막대 */
 .split {
