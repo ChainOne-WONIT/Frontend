@@ -592,6 +592,7 @@ function toChain(c: ChainDto): Chain {
     links: c.orders.map((o) => ({ orderId: o.orderNumber })),
     rows: c.orders.map((o) => ({
       orderId: o.orderNumber,
+      seq: o.orderId,
       from: o.buyerCompanyName,
       to: o.supplierCompanyName,
       amount: num(o.orderAmount),

@@ -631,6 +631,8 @@ export interface Chain {
   links: { orderId: string }[];
   rows: {
     orderId: string;
+    /** 발주 일련번호. 클수록 나중에 들어온 발주라 표를 최신 순으로 놓을 때 씁니다. */
+    seq: number;
     from: string;
     to: string;
     amount: number;
