@@ -70,6 +70,7 @@ export function AuditLogPage() {
           />
         </>
       )}
+      <TSection title="기록 목록" right={data ? `총 ${logs.length}건 · 최근 순` : undefined} />
       <TCond
         onSearch={() => {
           setQuery({ ...draft, target: target.trim() || undefined });
@@ -133,7 +134,6 @@ export function AuditLogPage() {
         <TError error={error ?? new Error('데이터가 없습니다.')} onRetry={reload} />
       ) : (
         <>
-          <TSection title="기록 목록" right={`총 ${logs.length}건 · 최근 순`} />
           <table className="tt-table">
             <thead>
               <tr>
