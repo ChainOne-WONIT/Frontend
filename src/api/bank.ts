@@ -251,19 +251,32 @@ function toReviewApplication(a: ReviewSummaryDto): ReviewApplication {
   };
 }
 
-/** 한도 신청 목록 — GET /api/v1/employees/review/applications (최근 100건) */
-export async function getReviewApplications(): Promise<ReviewApplications> {
-  if (USE_MOCK) return mock.mockReviewApplications();
+type ReviewGroup = 'PENDING' | 'DONE';
+
+/** 묶음별 최근 100건. group을 모르는 이전 서버는 전체를 주므로 화면에서 한 번 더 거릅니다. */
+async function fetchReviewGroup(group: ReviewGroup): Promise<ReviewApplication[]> {
   const page = await request<{ content: ReviewSummaryDto[] }>(
     'GET',
-    `${REVIEW}/applications?size=100`,
+    `${REVIEW}/applications?group=${group}&size=100`,
   );
-  const all = page.content.map(toReviewApplication);
-  return {
-    asOf: nowDateTime(),
-    pending: all.filter((a) => PENDING_STATUSES.includes(a.status)),
-    done: all.filter((a) => !PENDING_STATUSES.includes(a.status)),
-  };
+  return page.content
+    .map(toReviewApplication)
+    .filter((a) => PENDING_STATUSES.includes(a.status) === (group === 'PENDING'));
+}
+
+/**
+ * 한도 신청 목록 — GET /api/v1/employees/review/applications?group=PENDING|DONE
+ * scope 'done'이면 심사 완료만 불러옵니다(심사 완료 화면).
+ */
+export async function getReviewApplications(
+  scope: 'all' | 'done' = 'all',
+): Promise<ReviewApplications> {
+  if (USE_MOCK) return mock.mockReviewApplications();
+  const [pending, done] = await Promise.all([
+    scope === 'done' ? Promise.resolve([]) : fetchReviewGroup('PENDING'),
+    fetchReviewGroup('DONE'),
+  ]);
+  return { asOf: nowDateTime(), pending, done };
 }
 
 const VIEW_REASON_CODE: Record<ViewReason, string> = {

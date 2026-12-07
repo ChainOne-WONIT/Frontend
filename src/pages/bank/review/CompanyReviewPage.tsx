@@ -196,7 +196,7 @@ export function CompanyReviewPage() {
           <TFKeys
             keys={[
               {
-                label: '한도 신청 심사',
+                label: '심사 대기',
                 fkey: 'F4',
                 onClick: () => navigate('/bank/review/applications'),
               },
