@@ -30,9 +30,6 @@ const handledMessages = new Set<string>();
 export function markMessageHandled(role: string, messageId: string) {
   handledMessages.add(`${role}:${messageId}`);
 }
-export function isMessageHandled(role: string, messageId: string) {
-  return handledMessages.has(`${role}:${messageId}`);
-}
 
 // ---------- 기업 가입 신청 ----------
 export const signupApps: SignupApplication[] = [];

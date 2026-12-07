@@ -16,7 +16,7 @@ import {
   type FavScreen,
 } from '../lib/favorites';
 import { ScreenActiveContext } from '../lib/screen-active';
-import { getBankMessages, getBankSummary, getMyActivity, readBankMessage } from '../api/bank';
+import { getBankMessages, getBankSummary, readBankMessage } from '../api/bank';
 import type { BankSummary } from '../api/types';
 import { Icon } from '../components/Icon';
 import { TWindow } from '../components/terminal';
@@ -44,21 +44,6 @@ const TOOLS: { label: string; act: ToolAct; hint: string }[] = [
   { label: '계산기', act: 'calc', hint: '계산기 창을 엽니다' },
 ];
 
-/** '심사 상세 조회 (사유: 한도 심사)' → 제목 '심사 상세 조회', 자세히 '사유: 한도 심사' */
-function activityTitle(content: string) {
-  return content.replace(/\s*\(.*\)$/, '').split(':')[0];
-}
-function activityDetail(content: string) {
-  const paren = content.match(/\((.*)\)$/)?.[1];
-  const colon = content
-    .replace(/\s*\(.*\)$/, '')
-    .split(':')
-    .slice(1)
-    .join(':')
-    .trim();
-  return [colon, paren].filter(Boolean).join(' · ');
-}
-
 function screenOf(screens: TerminalScreen[], pathname: string) {
   return screens.find((s) => s.match.test(pathname)) ?? screens[0];
 }
@@ -71,7 +56,7 @@ function clock() {
 
 /** 은행 영업점 단말 느낌의 화면 틀 (심사·여신·운영 공통) */
 export function TerminalLayout() {
-  const { user: authUser, loginAt, signOut } = useAuth();
+  const { user: authUser, signOut } = useAuth();
   const user = authUser?.type === 'bank' ? authUser : null;
   const navigate = useNavigate();
   const location = useLocation();
@@ -132,12 +117,6 @@ export function TerminalLayout() {
     const n = count ? summary.data?.counts[count] : undefined;
     return n === undefined ? label : `${label}(${n})`;
   };
-  // 로그인한 뒤 내가 한 처리·조회. 화면을 옮길 때마다 새로 불러옵니다.
-  const since = loginAt ?? clock().slice(0, 10) + ' 00:00';
-  const activity = useAsync(
-    () => getMyActivity(user?.employeeNo ?? '', since),
-    [pathname, since, user?.employeeNo],
-  );
   // 왼쪽 메뉴: 기본메뉴(역할 메뉴 트리) | 나의메뉴(화면 제목 앞 별로 넣은 화면)
   const [menuTab, setMenuTab] = useState<'base' | 'mine'>('base');
   const employeeNo = user?.employeeNo ?? '';
@@ -161,29 +140,17 @@ export function TerminalLayout() {
   };
   const crumbRoot = menuTab === 'mine' && favApi.isFav(current.code) ? '나의메뉴' : '기본메뉴';
 
-  const [panel, setPanel] = useState<'msgs' | 'mine'>('msgs');
-  // 처리 기록·알림: 그 탭이 열려 있을 때 한 번 더 누르면 오른쪽 패널을 닫습니다.
-  const togglePanel = (p: 'msgs' | 'mine') => {
-    if (msgsOpen && panel === p) {
-      setMsgsOpen(false);
-      return;
-    }
-    setPanel(p);
-    setMsgsOpen(true);
-  };
-  // 처리(확정·저장 등)를 하면 처리 기록과 알림을 바로 새로 불러옵니다.
-  const reloadActivity = activity.reload;
+  // 처리(확정·저장 등)를 하면 알림과 대기 건수를 바로 새로 불러옵니다.
   const reloadMsgs = msgs.reload;
   const reloadSummary = summary.reload;
   useEffect(() => {
     const on = () => {
-      reloadActivity();
       reloadMsgs();
       reloadSummary();
     };
     window.addEventListener(DATA_CHANGED, on);
     return () => window.removeEventListener(DATA_CHANGED, on);
-  }, [reloadActivity, reloadMsgs, reloadSummary]);
+  }, [reloadMsgs, reloadSummary]);
 
   const logout = async () => {
     await signOut();
@@ -235,18 +202,11 @@ export function TerminalLayout() {
           </div>
           <span className="tm-spacer" />
           <nav className="tm-topmenu">
+            {/* 알림: 한 번 더 누르면 오른쪽 알림 패널을 닫습니다. */}
             <button
               type="button"
-              className={msgsOpen && panel === 'mine' ? 'is-on' : undefined}
-              onClick={() => togglePanel('mine')}
-            >
-              처리 기록{' '}
-              <b className="tm-badge tm-badge--blue">{activity.data?.items.length ?? 0}</b>
-            </button>
-            <button
-              type="button"
-              className={msgsOpen && panel === 'msgs' ? 'is-on' : undefined}
-              onClick={() => togglePanel('msgs')}
+              className={msgsOpen ? 'is-on' : undefined}
+              onClick={() => setMsgsOpen((v) => !v)}
             >
               알림 <b className="tm-badge">{msgs.data?.messages.length ?? 0}</b>
             </button>
@@ -434,88 +394,40 @@ export function TerminalLayout() {
         {msgsOpen && (
           <aside className="tm-msgs" aria-label="알림메시지">
             <div className="tm-msgs__tabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={panel === 'msgs'}
-                className={panel === 'msgs' ? 'is-on' : undefined}
-                onClick={() => setPanel('msgs')}
-              >
+              <button type="button" role="tab" aria-selected className="is-on">
                 알림메시지
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={panel === 'mine'}
-                className={panel === 'mine' ? 'is-on' : undefined}
-                onClick={() => setPanel('mine')}
-              >
-                내 처리 기록
-              </button>
             </div>
-            {panel === 'msgs' ? (
-              msgs.data && msgs.data.messages.length === 0 ? (
-                <p className="tm-msgs__empty">새 알림이 없습니다.</p>
-              ) : (
-                <ul>
-                  {msgs.data?.messages.map((m) => {
-                    const here = pathname + location.search === m.to;
-                    return (
-                      <li key={m.id} className="tm-msg">
-                        <button
-                          type="button"
-                          className={`tm-msg__btn${m.urgent ? ' is-urgent' : ''}${here ? ' is-here' : ''}`}
-                          title={`${m.title} 화면으로 가기`}
-                          aria-current={here ? 'page' : undefined}
-                          onClick={() => {
-                            navigate(m.to);
-                            // 확인용 알림(공지·지연)은 열어 보면 확인한 것으로 보고 목록에서 뺍니다.
-                            if (m.readOnOpen) void readBankMessage(role, m.id).then(reloadMsgs);
-                          }}
-                        >
-                          <span>
-                            <em>{m.at.slice(5)}</em>{' '}
-                            <i className={`tm-kind tm-kind--${m.urgent ? 'warn' : 'act'}`}>
-                              {m.tag}
-                            </i>{' '}
-                            <b>{m.title}</b>
-                          </span>
-                          <small>{m.detail}</small>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )
+            {msgs.data && msgs.data.messages.length === 0 ? (
+              <p className="tm-msgs__empty">새 알림이 없습니다.</p>
             ) : (
-              <>
-                <p className="tm-msgs__since">
-                  로그인 {since.slice(11)} 이후 · {activity.data?.items.length ?? 0}건
-                </p>
-                {activity.data && activity.data.items.length === 0 ? (
-                  <p className="tm-msgs__empty">
-                    로그인한 뒤 처리하거나 조회한 내용이 아직 없습니다.
-                  </p>
-                ) : (
-                  <ul>
-                    {activity.data?.items.map((l) => (
-                      <li key={l.id}>
+              <ul>
+                {msgs.data?.messages.map((m) => {
+                  const here = pathname + location.search === m.to;
+                  return (
+                    <li key={m.id} className="tm-msg">
+                      <button
+                        type="button"
+                        className={`tm-msg__btn${m.urgent ? ' is-urgent' : ''}${here ? ' is-here' : ''}`}
+                        title={`${m.title} 화면으로 가기`}
+                        aria-current={here ? 'page' : undefined}
+                        onClick={() => {
+                          navigate(m.to);
+                          // 확인용 알림(공지·지연)은 열어 보면 확인한 것으로 보고 목록에서 뺍니다.
+                          if (m.readOnOpen) void readBankMessage(role, m.id).then(reloadMsgs);
+                        }}
+                      >
                         <span>
-                          <em>{l.at.slice(11)}</em>{' '}
-                          <i className={`tm-kind tm-kind--${l.kind === '조회' ? 'view' : 'act'}`}>
-                            {l.kind}
-                          </i>{' '}
-                          <b>{activityTitle(l.content)}</b>
+                          <em>{m.at.slice(5)}</em>{' '}
+                          <i className={`tm-kind tm-kind--${m.urgent ? 'warn' : 'act'}`}>{m.tag}</i>{' '}
+                          <b>{m.title}</b>
                         </span>
-                        <small>
-                          {l.target}
-                          {activityDetail(l.content) && ` · ${activityDetail(l.content)}`}
-                        </small>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
+                        <small>{m.detail}</small>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </aside>
         )}

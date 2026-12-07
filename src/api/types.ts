@@ -434,13 +434,7 @@ export interface ReviewDashboard {
   recentLogs: AuditLog[];
 }
 
-/** 로그인한 뒤 내가 한 처리·조회 */
-export interface MyActivity {
-  since: string;
-  items: AuditLog[];
-}
-
-/** 단말 오른쪽 알림메시지. 로그인한 담당자의 역할에 맞는 알림만 옵니다. */
+/** 단말 오른쪽 알림메시지. 로그인한 담당자의 역할 대상 공지 중 확인하지 않은 것만 옵니다. */
 export interface BankMessage {
   id: string;
   /** 'YYYY-MM-DD' 또는 'YYYY-MM-DD HH:mm' */

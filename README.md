@@ -88,7 +88,7 @@ npm run dev            # http://localhost:5173
 
 은행 화면(심사·여신·운영)은 모두 영업점 단말 느낌의 촘촘한 화면(상단 툴바·메뉴 트리·화면 번호 탭·알림메시지·상태 줄)으로 되어 있습니다. 화면 번호는 심사 R, 여신 L, 운영 O로 시작합니다. 기능키로도 움직일 수 있고, 키 안내는 왼쪽 [도움말]에 있습니다.
 
-오른쪽 알림메시지에는 로그인한 담당자의 역할에 맞는 알림만 나옵니다. 알림을 누르면 그 건의 화면으로 갑니다 (상세 화면은 조회 사유를 고른 뒤 열림).
+오른쪽 알림메시지에는 로그인한 담당자의 역할 대상 공지만 나옵니다 (백엔드를 부르지 않음). 알림을 누르면 그 공지가 열리고, 확인한 공지는 알림에서 빠집니다 (브라우저에 직원번호별로 기록).
 
 - 심사: 한도 심사 대기·신보 결과 입력 대기 건 → 심사 상세 (리스크 경보 기업은 먼저)
 - 여신: 리스크 경보 → 경보 상세, 상환 지연·승인 대기·보류 → 대출 상세, 대금 지급 지연 → 지급 지연 화면
@@ -150,9 +150,6 @@ npm run dev            # http://localhost:5173
 | GET    | `/api/v1/companies/me`                                            | 내 정보 (대금 수령 계좌 포함)                                                      |
 | PATCH  | `/api/v1/companies/me/consents/{termId}`                          | 선택 동의 변경                                                                     |
 | GET    | `/api/v1/employees/summary/{review\|loan\|operation}`             | 역할별 집계 (단말 메뉴 건수)                                                       |
-| GET    | `/api/v1/employees/messages`                                      | 단말 알림메시지                                                                    |
-| POST   | `/api/v1/employees/messages/{id}/read`                            | 확인용 알림을 열어 봄                                                              |
-| GET    | `/api/v1/employees/me/logs?since=`                                | 로그인한 뒤 내 처리·조회 기록                                                      |
 | GET    | `/api/v1/employees/review/dashboard`                              | 심사 대시보드                                                                      |
 | GET    | `/api/v1/employees/review/applications`                           | 한도 신청 목록 (`reviewKind`: NEW 신규 심사 · RE 재심사)                           |
 | POST   | `/api/v1/employees/review/applications/{id}/view`                 | 한도 신청 상세 `{ reasonCode }` (조회 사유 기록)                                   |
