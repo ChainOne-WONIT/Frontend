@@ -229,17 +229,25 @@ export function mockReviewDashboard(): Promise<ReviewDashboard> {
     todayDone: auditLogs.filter(
       (l) => l.actor === REVIEWER && l.kind === '처리' && l.at.startsWith(today),
     ).length,
-    alerts: computeAlerts().map((al) => ({
-      id: al.id,
-      companyName: al.companyName,
-      stage: al.stage,
-      score: al.score,
-      signals: al.signals.map((x) => ({ label: x.label, points: x.points })),
-      lastAction: al.actions[0] && `${al.actions[0].type} · ${al.actions[0].at.slice(5)}`,
-      applicationId: open.find((a) => a.companyName === al.companyName)?.id,
-    })),
+    // 실서버처럼 경보 기업은 점수 높은 순, 심사 대기는 최근 신청 순으로 3건씩만 보냅니다.
+    alerts: computeAlerts()
+      .slice(0, 3)
+      .map((al) => ({
+        id: al.id,
+        companyName: al.companyName,
+        stage: al.stage,
+        score: al.score,
+        signals: al.signals.map((x) => ({ label: x.label, points: x.points })),
+        lastAction: al.actions[0] && `${al.actions[0].type} · ${al.actions[0].at.slice(5)}`,
+        applicationId: open.find((a) => a.companyName === al.companyName)?.id,
+      })),
     recentLogs: auditLogs.filter((l) => l.actor === REVIEWER).slice(0, 4),
-    today: withRisk(applications.filter((a) => isOpenApplication(a.status))),
+    today: withRisk(
+      applications
+        .filter((a) => isOpenApplication(a.status))
+        .sort((x, y) => y.appliedAt.localeCompare(x.appliedAt))
+        .slice(0, 3),
+    ),
   });
 }
 
