@@ -436,7 +436,6 @@ export interface ReviewDashboard {
 
 /** 로그인한 뒤 내가 한 처리·조회 */
 export interface MyActivity {
-  since: string;
   items: AuditLog[];
 }
 

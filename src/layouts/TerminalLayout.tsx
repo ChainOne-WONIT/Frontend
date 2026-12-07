@@ -71,7 +71,7 @@ function clock() {
 
 /** 은행 영업점 단말 느낌의 화면 틀 (심사·여신·운영 공통) */
 export function TerminalLayout() {
-  const { user: authUser, loginAt, signOut } = useAuth();
+  const { user: authUser, signOut } = useAuth();
   const user = authUser?.type === 'bank' ? authUser : null;
   const navigate = useNavigate();
   const location = useLocation();
@@ -132,11 +132,10 @@ export function TerminalLayout() {
     const n = count ? summary.data?.counts[count] : undefined;
     return n === undefined ? label : `${label}(${n})`;
   };
-  // 로그인한 뒤 내가 한 처리·조회. 화면을 옮길 때마다 새로 불러옵니다.
-  const since = loginAt ?? clock().slice(0, 10) + ' 00:00';
+  // 내가 한 처리·조회 (이번 로그인 이전 것도). 화면을 옮길 때마다 새로 불러옵니다.
   const activity = useAsync(
-    () => getMyActivity(user?.employeeNo ?? '', since),
-    [pathname, since, user?.employeeNo],
+    () => getMyActivity(user?.employeeNo ?? ''),
+    [pathname, user?.employeeNo],
   );
   // 왼쪽 메뉴: 기본메뉴(역할 메뉴 트리) | 나의메뉴(화면 제목 앞 별로 넣은 화면)
   const [menuTab, setMenuTab] = useState<'base' | 'mine'>('base');
@@ -488,13 +487,9 @@ export function TerminalLayout() {
               )
             ) : (
               <>
-                <p className="tm-msgs__since">
-                  로그인 {since.slice(11)} 이후 · {activity.data?.items.length ?? 0}건
-                </p>
+                <p className="tm-msgs__since">최근 순 · {activity.data?.items.length ?? 0}건</p>
                 {activity.data && activity.data.items.length === 0 ? (
-                  <p className="tm-msgs__empty">
-                    로그인한 뒤 처리하거나 조회한 내용이 아직 없습니다.
-                  </p>
+                  <p className="tm-msgs__empty">처리하거나 조회한 내용이 아직 없습니다.</p>
                 ) : (
                   <ul>
                     {activity.data?.items.map((l) => (

@@ -596,11 +596,8 @@ export function mockReadBankMessage(role: BankRole, id: string): Promise<void> {
 }
 
 /** 로그인한 뒤(since 'YYYY-MM-DD HH:mm' 이후) 이 직원이 한 처리·조회 */
-export function mockMyActivity(employeeNo: string, since: string): Promise<MyActivity> {
+export function mockMyActivity(employeeNo: string): Promise<MyActivity> {
   const acc = MOCK_BANK_ACCOUNTS.find((a) => a.employeeNo === employeeNo);
   const short = acc ? `${acc.name}(${acc.roleLabel.replace(' 담당', '')})` : '';
-  return mockDelay({
-    since,
-    items: auditLogs.filter((l) => l.actor === short && l.at >= since),
-  });
+  return mockDelay({ items: auditLogs.filter((l) => l.actor === short) });
 }
