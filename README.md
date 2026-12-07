@@ -176,7 +176,7 @@ npm run dev            # http://localhost:5173
 | POST   | `/api/v1/employees/companies/{id}/reject`                         | 가입 반려 `{ reason }`                                                             |
 | GET    | `/api/v1/employees/logs?from=&to=&employeeName=&actionType=`      | 처리·조회 기록 (운영 담당)                                                         |
 
-백엔드에 아직 없어 목업으로 동작하거나 막아 둔 것: 은행 접속 망 확인, 대출 확인 항목, 이벤트 상세 내용·등록 취소, 나눠서 납품, 비밀번호 변경 화면.
+백엔드에 아직 없어 목업으로 동작하거나 막아 둔 것: 은행 접속 망 확인, 대출 확인 항목, 이벤트 상세 내용·등록 취소, 나눠서 납품.
 
 ### 상태값
 

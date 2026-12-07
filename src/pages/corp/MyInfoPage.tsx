@@ -89,19 +89,6 @@ export function MyInfoPage() {
                 ? `${bankName(data.payoutAccount.bankCode)} ${data.payoutAccount.accountCode}`
                 : '등록된 계좌가 없습니다. 은행 담당자에게 등록을 요청해 주세요.',
             ],
-            [
-              '비밀번호',
-              <span className="row-gap" key="pw">
-                {a.passwordChangedAt} 변경
-                <button
-                  type="button"
-                  className="btn btn--outline btn--sm"
-                  onClick={() => alert('비밀번호 변경 화면은 백엔드 연결 후 이어서 만듭니다.')}
-                >
-                  비밀번호 변경
-                </button>
-              </span>,
-            ],
           ]}
         />
       </Card>

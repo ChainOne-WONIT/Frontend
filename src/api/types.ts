@@ -361,7 +361,7 @@ export interface MyInfo {
     agreed: boolean;
     agreedAt: string;
   }[];
-  account: { loginId: string; accountType: string; lastLogin: string; passwordChangedAt: string };
+  account: { loginId: string; accountType: string; lastLogin: string };
   /** 가입 때 등록한 대금 수령 계좌 (없으면 null) */
   payoutAccount: { bankCode: string; accountCode: string } | null;
 }

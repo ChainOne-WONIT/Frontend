@@ -537,9 +537,8 @@ function toMyInfo(d: MyInfoDto): MyInfo {
     account: {
       loginId: d.account.loginId,
       accountType: d.account.accountType,
-      // 백엔드에 최근 접속·비밀번호 변경일 기록이 없습니다.
+      // 백엔드에 최근 접속 기록이 없습니다.
       lastLogin: toDateTime(d.account.lastLogin) || '-',
-      passwordChangedAt: toDate(d.account.passwordChangedAt) || '-',
     },
     payoutAccount: d.payoutAccount,
   };
@@ -560,10 +559,4 @@ export async function updateConsent(key: string, agreed: boolean): Promise<MyInf
   return toMyInfo(
     await request<MyInfoDto>('PATCH', `/api/v1/companies/me/consents/${termId}`, { agreed }),
   );
-}
-
-/** 비밀번호 변경 — PATCH /api/v1/companies/password */
-export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
-  if (USE_MOCK) return;
-  await request('PATCH', '/api/v1/companies/password', { currentPassword, newPassword });
 }
