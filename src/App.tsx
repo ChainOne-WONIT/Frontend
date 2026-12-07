@@ -27,6 +27,7 @@ import { TerminalChainPage } from './pages/bank/review/TerminalChainPage';
 import { CompanyReviewLogsPage } from './pages/bank/review/CompanyReviewLogsPage';
 import { CompanyReviewPage } from './pages/bank/review/CompanyReviewPage';
 import { ReviewApplicationsPage } from './pages/bank/review/ReviewApplicationsPage';
+import { ReviewDonePage } from './pages/bank/review/ReviewDonePage';
 import { ReviewDashboardPage } from './pages/bank/review/ReviewDashboardPage';
 import { ReviewDetailPage } from './pages/bank/review/ReviewDetailPage';
 import { NoticesPage } from './pages/bank/NoticesPage';
@@ -83,6 +84,7 @@ export default function App() {
         <Route index element={<ReviewDashboardPage />} />
         <Route path="applications" element={<ReviewApplicationsPage />} />
         <Route path="applications/:id" element={<ReviewDetailPage />} />
+        <Route path="done" element={<ReviewDonePage />} />
         <Route path="companies" element={<CompanyReviewPage />} />
         <Route path="companies/logs" element={<CompanyReviewLogsPage />} />
         <Route path="chain" element={<TerminalChainPage view="chains" />} />

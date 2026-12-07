@@ -57,8 +57,9 @@ npm run dev            # http://localhost:5173
 | `/corp/alerts/resolved`           | 해제된 경보                                                               |
 | `/corp/me`                        | 내 정보                                                                   |
 | `/bank/review`                    | 심사 대시보드                                                             |
-| `/bank/review/applications`       | 한도 신청 심사 (상세는 확인 창에서 진행을 확인한 뒤 열림)                 |
+| `/bank/review/applications`       | 심사 대기 — 건수 요약·심사 대기 목록 (상세는 확인 창을 거쳐 열림)         |
 | `/bank/review/applications/:id`   | 심사 상세 (자격 확인·신용위험 평가·진행 중 체인·과거 발주·신보 제출)      |
+| `/bank/review/done`               | 심사 완료 — 승인·제외로 끝난 신청                                         |
 | `/bank/review/companies`          | 기업 심사 정보 (검색, [수정] 버튼으로 수정 창)                            |
 | `/bank/review/companies/logs`     | 수정 이력 조회 (기업명·수정자·수정일 검색)                                |
 | `/bank/review/chain`              | 발주 체인 조회 (기업 검색 + 체인 그림)                                    |

@@ -153,7 +153,7 @@ export function TerminalChainPage({ view = 'both' }: { view?: ChainPageView }) {
       }
     : {
         f5: ['기업 심사 정보', '/bank/review/companies'],
-        f4: ['한도 신청 심사', '/bank/review/applications'],
+        f4: ['심사 대기', '/bank/review/applications'],
       };
   const keys =
     view === 'loans'
