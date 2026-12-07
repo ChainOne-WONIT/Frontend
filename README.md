@@ -152,7 +152,7 @@ npm run dev            # http://localhost:5173
 | GET    | `/api/v1/employees/summary/{review\|loan\|operation}`             | 역할별 집계 (단말 메뉴 건수)                                                       |
 | GET    | `/api/v1/employees/messages`                                      | 단말 알림메시지                                                                    |
 | POST   | `/api/v1/employees/messages/{id}/read`                            | 확인용 알림을 열어 봄                                                              |
-| GET    | `/api/v1/employees/me/logs?since=`                                | 로그인한 뒤 내 처리·조회 기록                                                      |
+| GET    | `/api/v1/employees/logs/me?since=`                                | 내 처리·조회 기록 (운영 처리·조회 기록 중 본인 것)                                 |
 | GET    | `/api/v1/employees/review/dashboard`                              | 심사 대시보드                                                                      |
 | GET    | `/api/v1/employees/review/applications`                           | 한도 신청 목록 (`reviewKind`: NEW 신규 심사 · RE 재심사)                           |
 | POST   | `/api/v1/employees/review/applications/{id}/view`                 | 한도 신청 상세 `{ reasonCode }` (조회 사유 기록)                                   |

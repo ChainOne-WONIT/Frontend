@@ -170,12 +170,12 @@ export async function getSignupDetail(id: string, reason: SignupViewReason): Pro
 
 // ---------- 처리·조회 기록 ----------
 
-interface OpsLogDto {
+export interface OpsLogDto {
   logId: number;
   createdAt: string;
   employeeName: string | null;
   employeeRole: 'ADMIN' | 'REVIEWER' | null;
-  actionType: 'VIEW_EVALUATION' | 'APPROVE' | 'REJECT';
+  actionType: 'VIEW_EVALUATION' | 'APPROVE' | 'REJECT' | 'SIGNUP_APPROVE' | 'SIGNUP_REJECT';
   outcome: string;
   content: string | null;
   target: string | null;
@@ -187,9 +187,12 @@ const ACTION_LABEL: Record<OpsLogDto['actionType'], string> = {
   VIEW_EVALUATION: '조회',
   APPROVE: '승인',
   REJECT: '반려',
+  SIGNUP_APPROVE: '가입 승인',
+  SIGNUP_REJECT: '가입 반려',
 };
 
-function toAuditLog(l: OpsLogDto): AuditLog {
+/** 처리·조회 기록 한 줄 (운영 처리·조회 기록 화면과 단말의 내 처리 기록이 같이 씁니다) */
+export function toAuditLog(l: OpsLogDto): AuditLog {
   const role = l.employeeRole ? ROLE_SHORT[l.employeeRole] : '';
   const content = l.content || ACTION_LABEL[l.actionType];
   return {
