@@ -6,7 +6,15 @@ import { Icon } from '../../components/Icon';
 import { ErrorBox, Loading, StatusPill } from '../../components/ui';
 import { dot, won } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
+import { WORK_TODOS, workTodo } from './order-work';
 import './home.css';
+
+/** 내가 할 일 줄마다 붙는 점 색 */
+const TODO_TONE: Record<(typeof WORK_TODOS)[number], string> = {
+  수락: 'amber',
+  '수령 확인': 'blue',
+  '대금 지급 등록': 'green',
+};
 
 /** 납기까지 남은 날 (양수면 남음, 음수면 지남) */
 function daysLeft(due: string): number {
@@ -52,21 +60,15 @@ export function HomePage() {
     soonDays.filter((d) => Math.min(Math.floor(d / BUCKET), SOON / BUCKET - 1) === i),
   );
   const maxBucket = Math.max(1, ...buckets.map((b) => b.length));
-  // 발주 화면의 작업중 탭과 같은 기준: 수주 수락 + 발주 수령 확인·대금 지급 등록
-  const todos = [
-    { label: '수주 수락', count: s.receivedPending, tone: 'amber' },
-    {
-      label: '수령 확인',
-      count: data.sent.filter((o) => o.todo === '수령 확인').length,
-      tone: 'blue',
-    },
-    {
-      label: '대금 지급 등록',
-      count: data.sent.filter((o) => o.todo === '대금 지급').length,
-      tone: 'green',
-    },
-  ];
-  const todo = s.receivedPending + s.sentTodo;
+  // 발주 화면의 작업중 탭·알림 버튼과 같은 기준(workTodo):
+  // 수주 수락 + 발주 수령 확인·대금 지급 등록
+  const todoOf = all.map(workTodo);
+  const todos = WORK_TODOS.map((label) => ({
+    label: label === '수락' ? '수주 수락' : label,
+    count: todoOf.filter((t) => t === label).length,
+    tone: TODO_TONE[label],
+  }));
+  const todo = todoOf.filter(Boolean).length;
   const list: OrderSummary[] = tab === 'received' ? data.received : data.sent;
   const shortName = company.name.replace(/\(주\)|주식회사/g, '').trim();
 
