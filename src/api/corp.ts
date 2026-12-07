@@ -148,11 +148,19 @@ function storedCorpUser(): CorpUser | null {
 
 /**
  * 기업 홈. 백엔드에 홈 API가 없어 발주 목록으로 만듭니다.
- * 경보 수는 거래처 경보 API, 한도 숫자는 백엔드 API가 생기기 전까지 0입니다.
+ * 경보 수는 거래처 경보 API, 한도는 생산자금 화면과 같은 생산자금 현황 API에서 가져옵니다.
  */
 export async function getHome(): Promise<CorpHome> {
   if (USE_MOCK) return mock.mockHome();
-  const [all, alerts] = await Promise.all([getOrders(), getAlerts()]);
+  const [all, alerts, fund] = await Promise.all([
+    getOrders(),
+    getAlerts(),
+    // 한도를 못 읽어도 홈의 나머지는 보여 줍니다 (그때 한도는 심사 전처럼 0).
+    getFund().catch(() => null),
+  ]);
+  const limit = fund?.limitApplication;
+  const limitApproved = limit?.approvedAmount ?? 0;
+  const limitUsed = limit?.usedAmount ?? 0;
   const received = all.filter((o) => o.direction === 'received' && o.status !== 'COMPLETED');
   const sent = all.filter(
     (o) => o.direction === 'sent' && !['COMPLETED', 'CANCELED'].includes(o.status),
@@ -167,10 +175,11 @@ export async function getHome(): Promise<CorpHome> {
       receivedPending: received.filter((o) => o.status === 'PENDING').length,
       sentTodo: toDeliver + toPay,
       sentTodoDetail: `수령 확인 ${toDeliver}건 · 대금 지급 등록 ${toPay}건`,
-      limitBalance: 0,
-      limitApproved: 0,
-      limitUsed: 0,
-      limitMax: 0,
+      // 생산자금 > 기업 한도 카드와 같은 계산: 남은 한도 = 받은 한도 - 사용 중 (0 아래로는 안 내려감)
+      limitBalance: Math.max(0, limitApproved - limitUsed),
+      limitApproved,
+      limitUsed,
+      limitMax: limit?.maxAmount ?? 0,
       alertCount: alerts.current.length,
     },
     received,
