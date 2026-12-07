@@ -31,7 +31,7 @@ import type {
 } from '../api/types';
 import { won } from '../lib/format';
 import { computeAlerts, loanCounts, loans, paymentDelays } from './loan-data';
-import { noticesFor } from './notices';
+import { noticesFor } from '../api/notices-data';
 import {
   addAudit,
   auditLogs,
