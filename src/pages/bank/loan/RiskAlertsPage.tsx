@@ -18,21 +18,6 @@ import { useAsync } from '../../../lib/useAsync';
 import { LoanReasonWindow } from './LoanReason';
 import { STAGE_TONE } from './loan-format';
 
-const WEIGHT_LABEL: [keyof RiskAlertsWeights, string][] = [
-  ['payDelay', '지급 지연'],
-  ['repayDelay', '상환 지연'],
-  ['orderDrop', '발주 급감'],
-  ['deliveryDelay', '납품 지연'],
-  ['event', '이벤트 (체납·신용등급 하락)'],
-];
-type RiskAlertsWeights = {
-  payDelay: number;
-  repayDelay: number;
-  orderDrop: number;
-  deliveryDelay: number;
-  event: number;
-};
-
 /** [L0310] 리스크 경보 (단말형) */
 export function RiskAlertsPage() {
   const navigate = useNavigate();
@@ -55,34 +40,6 @@ export function RiskAlertsPage() {
   return (
     <>
       <TTitle code="L0310" num="3100" title="리스크 경보" asOf={data?.asOf} />
-      <TCond
-        onSearch={() => {
-          setFilter(draft);
-          reload();
-        }}
-        onReset={() => setDraft({ stage: '', name: '' })}
-      >
-        <TField label="단계">
-          <select
-            className="tf"
-            value={draft.stage}
-            onChange={(e) => setDraft({ ...draft, stage: e.target.value as '' | AlertStage })}
-          >
-            <option value="">관심 이상 전체</option>
-            <option value="관심">관심</option>
-            <option value="주의">주의</option>
-            <option value="경보">경보</option>
-          </select>
-        </TField>
-        <TField label="기업명">
-          <input
-            className="tf"
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          />
-        </TField>
-      </TCond>
-
       {loading && !data ? (
         <TLoading />
       ) : error || !data ? (
@@ -164,6 +121,33 @@ export function RiskAlertsPage() {
             title="경보 기업"
             right={`총 ${list.length}곳 · 행을 두 번 누르면 상세(조회 사유 입력)`}
           />
+          <TCond
+            onSearch={() => {
+              setFilter(draft);
+              reload();
+            }}
+            onReset={() => setDraft({ stage: '', name: '' })}
+          >
+            <TField label="단계">
+              <select
+                className="tf"
+                value={draft.stage}
+                onChange={(e) => setDraft({ ...draft, stage: e.target.value as '' | AlertStage })}
+              >
+                <option value="">관심 이상 전체</option>
+                <option value="관심">관심</option>
+                <option value="주의">주의</option>
+                <option value="경보">경보</option>
+              </select>
+            </TField>
+            <TField label="기업명">
+              <input
+                className="tf"
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              />
+            </TField>
+          </TCond>
           <table className="tt-table">
             <thead>
               <tr>
@@ -212,23 +196,6 @@ export function RiskAlertsPage() {
             </tbody>
           </table>
 
-          <TSection title="신호별 가중치" right="운영 설정값 · (단위: 점)" />
-          <table className="tt-table">
-            <thead>
-              <tr>
-                <th>신호</th>
-                <th>점수</th>
-              </tr>
-            </thead>
-            <tbody>
-              {WEIGHT_LABEL.map(([k, l]) => (
-                <tr key={k}>
-                  <td>{l}</td>
-                  <td className="r">{data.weights[k]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
           <p className="tt-note">
             ※ 자동으로 한도를 줄이거나 대출을 막지 않습니다. 주의 표시는 대출 승인 화면에 따라
             나옵니다.
