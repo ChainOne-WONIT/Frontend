@@ -145,11 +145,13 @@ export function NoticesPage() {
                   ],
                 ]}
               />
-              <div className="nt-body">
-                {sel.body.map((p, i) => (
-                  <p key={i}>{p}</p>
-                ))}
-              </div>
+              {sel.body.length > 0 && (
+                <div className="nt-body">
+                  {sel.body.map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
+                </div>
+              )}
             </>
           )}
 
