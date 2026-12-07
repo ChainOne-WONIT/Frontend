@@ -124,6 +124,42 @@ export function RiskAlertsPage() {
             ]}
           />
 
+          <TSection title="경보 단계 기준" right="운영 설정값" />
+          <table className="tt-table">
+            <thead>
+              <tr>
+                <th>단계</th>
+                <th>기준</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="c">
+                  <TTag tone="warn">관심</TTag>
+                </td>
+                <td>{data.stages.watch}점 이상</td>
+              </tr>
+              <tr>
+                <td className="c">
+                  <TTag tone="bad">주의</TTag>
+                </td>
+                <td>{data.stages.caution}점 이상</td>
+              </tr>
+              <tr>
+                <td className="c">
+                  <TTag tone="bad">경보</TTag>
+                </td>
+                <td>{data.stages.alert}점 이상</td>
+              </tr>
+              <tr>
+                <td className="c">
+                  <TTag tone="bad">즉시 경보</TTag>
+                </td>
+                <td>부도 · 회생 신청 · 휴폐업</td>
+              </tr>
+            </tbody>
+          </table>
+
           <TSection
             title="경보 기업"
             right={`총 ${list.length}곳 · 행을 두 번 누르면 상세(조회 사유 입력)`}
@@ -176,64 +212,23 @@ export function RiskAlertsPage() {
             </tbody>
           </table>
 
-          <div className="tt-halves">
-            <div>
-              <TSection title="경보 단계 기준" right="운영 설정값" />
-              <table className="tt-table">
-                <thead>
-                  <tr>
-                    <th>단계</th>
-                    <th>기준</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="c">
-                      <TTag tone="warn">관심</TTag>
-                    </td>
-                    <td>{data.stages.watch}점 이상</td>
-                  </tr>
-                  <tr>
-                    <td className="c">
-                      <TTag tone="bad">주의</TTag>
-                    </td>
-                    <td>{data.stages.caution}점 이상</td>
-                  </tr>
-                  <tr>
-                    <td className="c">
-                      <TTag tone="bad">경보</TTag>
-                    </td>
-                    <td>{data.stages.alert}점 이상</td>
-                  </tr>
-                  <tr>
-                    <td className="c">
-                      <TTag tone="bad">즉시 경보</TTag>
-                    </td>
-                    <td>부도 · 회생 신청 · 휴폐업</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <div>
-              <TSection title="신호별 가중치" right="운영 설정값 · (단위: 점)" />
-              <table className="tt-table">
-                <thead>
-                  <tr>
-                    <th>신호</th>
-                    <th>점수</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {WEIGHT_LABEL.map(([k, l]) => (
-                    <tr key={k}>
-                      <td>{l}</td>
-                      <td className="r">{data.weights[k]}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <TSection title="신호별 가중치" right="운영 설정값 · (단위: 점)" />
+          <table className="tt-table">
+            <thead>
+              <tr>
+                <th>신호</th>
+                <th>점수</th>
+              </tr>
+            </thead>
+            <tbody>
+              {WEIGHT_LABEL.map(([k, l]) => (
+                <tr key={k}>
+                  <td>{l}</td>
+                  <td className="r">{data.weights[k]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           <p className="tt-note">
             ※ 자동으로 한도를 줄이거나 대출을 막지 않습니다. 주의 표시는 대출 승인 화면에 따라
             나옵니다.
