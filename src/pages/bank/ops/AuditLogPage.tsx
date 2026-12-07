@@ -38,6 +38,39 @@ export function AuditLogPage() {
   return (
     <>
       <TTitle code="O0400" num="4100" title="처리·조회 기록" asOf={data?.asOf} />
+      {data && (
+        <>
+          <TSection title="구분별 건수" right="조회한 조건 기준" />
+          <TKV
+            labelWidth={80}
+            rows={[
+              [
+                {
+                  label: '조회',
+                  value: `${count((_, k) => k === '조회')}건`,
+                  right: true,
+                  strong: true,
+                  tone: 'blue',
+                },
+                {
+                  label: '처리',
+                  value: `${count((_, k) => k === '처리')}건`,
+                  right: true,
+                  strong: true,
+                  tone: 'ok',
+                },
+                ...ROLES.map((r) => ({
+                  label: r,
+                  value: `${count((a) => a.includes(`(${r})`))}건`,
+                  right: true,
+                  strong: true,
+                })),
+              ],
+            ]}
+          />
+        </>
+      )}
+      <TSection title="기록 목록" right={data ? `총 ${logs.length}건 · 최근 순` : undefined} />
       <TCond
         onSearch={() => {
           setQuery({ ...draft, target: target.trim() || undefined });
@@ -101,7 +134,6 @@ export function AuditLogPage() {
         <TError error={error ?? new Error('데이터가 없습니다.')} onRetry={reload} />
       ) : (
         <>
-          <TSection title="기록 목록" right={`총 ${logs.length}건 · 최근 순`} />
           <table className="tt-table">
             <thead>
               <tr>
@@ -136,34 +168,6 @@ export function AuditLogPage() {
             </tbody>
           </table>
 
-          <TSection title="구분별 건수" right="조회한 조건 기준" />
-          <TKV
-            labelWidth={80}
-            rows={[
-              [
-                {
-                  label: '조회',
-                  value: `${count((_, k) => k === '조회')}건`,
-                  right: true,
-                  strong: true,
-                  tone: 'blue',
-                },
-                {
-                  label: '처리',
-                  value: `${count((_, k) => k === '처리')}건`,
-                  right: true,
-                  strong: true,
-                  tone: 'ok',
-                },
-                ...ROLES.map((r) => ({
-                  label: r,
-                  value: `${count((a) => a.includes(`(${r})`))}건`,
-                  right: true,
-                  strong: true,
-                })),
-              ],
-            ]}
-          />
           <p className="tt-note">※ 기록은 5년간 보관합니다.</p>
 
           <TFKeys
