@@ -243,7 +243,8 @@ export function TerminalChainPage({ view = 'both' }: { view?: ChainPageView }) {
     ) : (
       n
     );
-  const shown = onlyMine ? uniq.filter(involves) : uniq;
+  // 새로 들어온 발주가 맨 위에 오게 최신 순(발주 일련번호 큰 순)으로 놓습니다.
+  const shown = (onlyMine ? uniq.filter(involves) : uniq).sort((a, b) => b.seq - a.seq);
   const missing = data ? focusNames.filter((n) => !data.companies.includes(n)) : [];
   const unknown = missing.length > 0;
 
