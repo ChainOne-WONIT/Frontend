@@ -5,15 +5,6 @@ const ALL: BankRoleName[] = ['심사', '여신', '운영'];
 
 const NOTICES: BankNotices['notices'] = [
   {
-    id: 'NT-6',
-    kind: '공지',
-    title: '체인원 공급망 생산자금 대출 시범 운영 안내',
-    audience: ALL,
-    postedAt: '2026-11-23',
-    author: '운영부',
-    body: [],
-  },
-  {
     id: 'NT-5',
     kind: '규정',
     title: '경보 단계 기준 변경 (주의 45점 → 50점)',
