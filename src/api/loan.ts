@@ -1,5 +1,5 @@
 import { notImplemented, nowDateTime, num, request, toDate, toDateTime, USE_MOCK } from './client';
-import { getChains, getSummary } from './bank';
+import { getSummary } from './bank';
 import type {
   AlertActionType,
   AlertStage,
@@ -15,6 +15,7 @@ import type {
   LoanList,
   LoanViewReason,
   RiskAlerts,
+  EventCompany,
   RiskEvents,
   RiskEventType,
 } from './types';
@@ -350,26 +351,12 @@ interface CompanyEventDto {
   createdAt: string;
 }
 
-/** 이벤트를 등록할 때 기업 이름 → ID (이벤트 목록과 발주 체인에 나온 기업) */
-const companyIds = new Map<string, number>();
-
-/**
- * 이벤트 신호 목록 — GET /api/v1/employees/company-events
- * 기업 고르기 목록은 발주 체인에 들어 있는 기업으로 만듭니다 (전체 기업 목록 API가 직원 역할마다 달라서).
- */
+/** 이벤트 신호 목록 — GET /api/v1/employees/company-events */
 export async function getRiskEvents(): Promise<RiskEvents> {
   if (USE_MOCK) return mock.mockRiskEvents();
-  const [events, chains] = await Promise.all([
-    request<CompanyEventDto[]>('GET', '/api/v1/employees/company-events'),
-    getChains(),
-  ]);
-  events.forEach((e) => companyIds.set(e.companyName, e.companyId));
-  chains.chains.forEach((c) =>
-    c.nodes.forEach((n) => n.companyId && companyIds.set(n.name, n.companyId)),
-  );
+  const events = await request<CompanyEventDto[]>('GET', '/api/v1/employees/company-events');
   return {
     asOf: nowDateTime(),
-    companies: [...companyIds.keys()].sort(),
     events: events.map((e) => ({
       id: String(e.companyEventId),
       companyName: e.companyName,
@@ -382,19 +369,30 @@ export async function getRiskEvents(): Promise<RiskEvents> {
   };
 }
 
-/** 이벤트 등록 — POST /api/v1/employees/company-events { companyId, eventType, occurredOn } (상세 내용은 ERD에 칸이 없어 보내지 않음) */
+/** 이벤트 등록 기업 검색 — GET /api/v1/employees/company-events/companies?keyword= (가입 승인된 기업, 최대 20곳) */
+export async function searchEventCompanies(keyword: string): Promise<EventCompany[]> {
+  if (USE_MOCK) return mock.mockSearchEventCompanies(keyword);
+  const q = keyword.trim();
+  return request<EventCompany[]>(
+    'GET',
+    `/api/v1/employees/company-events/companies${q ? `?keyword=${encodeURIComponent(q)}` : ''}`,
+  );
+}
+
+/** 이벤트 등록 — POST /api/v1/employees/company-events { companyId, eventType, occurredOn } */
 export async function registerEvent(body: {
-  companyName: string;
+  company: EventCompany;
   type: RiskEventType;
   occurredAt: string;
-  detail?: string;
 }): Promise<RiskEvents> {
-  if (USE_MOCK) return mock.mockRegisterEvent(body);
-  if (!companyIds.size) await getRiskEvents();
-  const companyId = companyIds.get(body.companyName);
-  if (!companyId) return notImplemented(`'${body.companyName}' 기업 ID를 찾지 못했습니다`);
+  if (USE_MOCK)
+    return mock.mockRegisterEvent({
+      companyName: body.company.companyName,
+      type: body.type,
+      occurredAt: body.occurredAt,
+    });
   await request('POST', '/api/v1/employees/company-events', {
-    companyId,
+    companyId: body.company.companyId,
     eventType: EVENT_CODE[body.type],
     occurredOn: body.occurredAt.slice(0, 10),
   });

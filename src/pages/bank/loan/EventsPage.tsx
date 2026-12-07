@@ -1,17 +1,10 @@
 import { useState } from 'react';
 import { USE_MOCK } from '../../../api/client';
-import { cancelEvent, getRiskEvents, registerEvent } from '../../../api/loan';
-import type { RiskEvents, RiskEventType } from '../../../api/types';
-import {
-  TError,
-  TFKeys,
-  TKV,
-  TLoading,
-  TSection,
-  TTitle,
-  TWarn,
-} from '../../../components/terminal';
+import { cancelEvent, getRiskEvents, registerEvent, searchEventCompanies } from '../../../api/loan';
+import type { EventCompany, RiskEvents, RiskEventType } from '../../../api/types';
+import { TError, TFKeys, TKV, TLoading, TSection, TTitle } from '../../../components/terminal';
 import { useAsync } from '../../../lib/useAsync';
+import './loan.css';
 
 const TYPES: RiskEventType[] = ['체납', '신용등급 하락', '부도', '회생 신청', '휴·폐업'];
 const todayStr = () => {
@@ -38,22 +31,37 @@ export function EventsPage() {
 }
 
 function EventsBody({ data, onChange }: { data: RiskEvents; onChange: (d: RiskEvents) => void }) {
-  const [companyName, setCompanyName] = useState(data.companies[0] ?? '');
+  const [keyword, setKeyword] = useState('');
+  const [results, setResults] = useState<EventCompany[] | null>(null);
+  const [company, setCompany] = useState<EventCompany | null>(null);
   const [type, setType] = useState<RiskEventType>('체납');
   const [occurredAt, setOccurredAt] = useState(todayStr);
-  const [detail, setDetail] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const register = async () => {
+  const search = async () => {
     setBusy(true);
     setMsg(null);
     try {
-      onChange(await registerEvent({ companyName, type, occurredAt, detail }));
-      setDetail('');
+      setResults(await searchEventCompanies(keyword));
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const register = async () => {
+    if (!company) {
+      setMsg({ ok: false, text: '기업을 검색해서 골라 주세요.' });
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      onChange(await registerEvent({ company, type, occurredAt }));
       setMsg({
         ok: true,
-        text: `${companyName} · ${type} 이벤트를 등록했습니다. 리스크 경보에 반영됩니다.`,
+        text: `${company.companyName} · ${type} 이벤트를 등록했습니다. 리스크 경보에 반영됩니다.`,
       });
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
@@ -82,21 +90,42 @@ function EventsBody({ data, onChange }: { data: RiskEvents; onChange: (d: RiskEv
         rows={[
           [
             {
-              label: '기업',
+              label: '기업 검색',
               req: true,
               value: (
-                <select
-                  className="tf tf--req"
-                  aria-label="기업"
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
+                <form
+                  className="ev-search"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void search();
+                  }}
                 >
-                  {data.companies.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
+                  <input
+                    className="tf tf--req"
+                    aria-label="기업 검색"
+                    placeholder="기업명 또는 사업자번호"
+                    value={keyword}
+                    onChange={(e) => setKeyword(e.target.value)}
+                  />
+                  <button type="submit" className="tb tb--sm" disabled={busy}>
+                    검색
+                  </button>
+                </form>
               ),
             },
+            {
+              label: '선택한 기업',
+              value: company ? (
+                <b>
+                  {company.companyName}
+                  {company.businessNo && ` (${company.businessNo})`}
+                </b>
+              ) : (
+                <span className="tt-muted">검색 결과에서 골라 주세요</span>
+              ),
+            },
+          ],
+          [
             {
               label: '이벤트 종류',
               req: true,
@@ -129,34 +158,56 @@ function EventsBody({ data, onChange }: { data: RiskEvents; onChange: (d: RiskEv
               ),
             },
           ],
-          [
-            {
-              label: '등급 변화 (선택)',
-              value: (
-                <input
-                  className="tf"
-                  aria-label="등급 변화 (선택)"
-                  placeholder={
-                    USE_MOCK
-                      ? '신용등급 하락일 때 예: BB → BB-'
-                      : '저장할 칸이 없어 입력하지 않습니다'
-                  }
-                  disabled={!USE_MOCK || type !== '신용등급 하락'}
-                  value={detail}
-                  onChange={(e) => setDetail(e.target.value)}
-                />
-              ),
-            },
-          ],
         ]}
       />
+      {results && (
+        <table className="tt-table" aria-label="기업 검색 결과">
+          <thead>
+            <tr>
+              <th>순번</th>
+              <th>기업명</th>
+              <th>사업자번호</th>
+              <th>선택</th>
+            </tr>
+          </thead>
+          <tbody>
+            {results.length === 0 && (
+              <tr className="tt-empty">
+                <td colSpan={4}>검색어와 맞는 기업이 없습니다.</td>
+              </tr>
+            )}
+            {results.map((c, i) => (
+              <tr
+                key={c.companyId}
+                className={`is-link${company?.companyId === c.companyId ? ' is-hl' : ''}`}
+                onClick={() => setCompany(c)}
+              >
+                <td className="c">{i + 1}</td>
+                <td>
+                  <b>{c.companyName}</b>
+                </td>
+                <td className="c">{c.businessNo || '—'}</td>
+                <td className="act">
+                  <button type="button" className="tb tb--sm" onClick={() => setCompany(c)}>
+                    선택
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       <TFKeys
-        keys={[{ label: '등록', fkey: 'F7', kind: 'primary', disabled: busy, onClick: register }]}
+        keys={[
+          {
+            label: '등록',
+            fkey: 'F7',
+            kind: 'primary',
+            disabled: busy || !company,
+            onClick: register,
+          },
+        ]}
       />
-      <TWarn>
-        부도, 회생 신청, 휴·폐업은 점수와 관계없이 바로 경보가 됩니다. 체납과 신용등급 하락은 이벤트
-        점수가 더해집니다.
-      </TWarn>
       {msg && (
         <p className={msg.ok ? 'tt-note tt-c--ok' : 'tt-warn'} role={msg.ok ? 'status' : 'alert'}>
           {msg.ok ? '● ' : '✕ '}
@@ -188,10 +239,7 @@ function EventsBody({ data, onChange }: { data: RiskEvents; onChange: (d: RiskEv
               <td>
                 <b>{e.companyName}</b>
               </td>
-              <td>
-                {e.type}
-                {e.detail && ` (${e.detail})`}
-              </td>
+              <td>{e.type}</td>
               <td className="c">{e.occurredAt}</td>
               <td>{e.registeredBy}</td>
               <td className="act">
