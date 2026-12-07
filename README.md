@@ -84,6 +84,8 @@ npm run dev            # http://localhost:5173
 
 은행 화면은 심사·여신·운영 담당 모두 만들었습니다.
 
+공지·규정 내용은 백엔드를 부르지 않고 `src/api/notices-data.ts`에 고정해 두었습니다 (목업·실서버 같은 내용). 공지를 바꾸려면 이 파일을 고치면 됩니다.
+
 은행 화면(심사·여신·운영)은 모두 영업점 단말 느낌의 촘촘한 화면(상단 툴바·메뉴 트리·화면 번호 탭·알림메시지·상태 줄)으로 되어 있습니다. 화면 번호는 심사 R, 여신 L, 운영 O로 시작합니다. 기능키로도 움직일 수 있고, 키 안내는 왼쪽 [도움말]에 있습니다.
 
 오른쪽 알림메시지에는 로그인한 담당자의 역할에 맞는 알림만 나옵니다. 알림을 누르면 그 건의 화면으로 갑니다 (상세 화면은 조회 사유를 고른 뒤 열림).
@@ -171,7 +173,6 @@ npm run dev            # http://localhost:5173
 | POST   | `/api/v1/employees/alerts/{id}/actions`                           | 경보 조치 기록 `{ actionType }`                                                    |
 | GET    | `/api/v1/employees/company-events`                                | 이벤트 신호 목록                                                                   |
 | POST   | `/api/v1/employees/company-events`                                | 이벤트 등록 `{ companyId, eventType, occurredOn }`                                 |
-| GET    | `/api/v1/employees/notices`                                       | 공지·규정 (로그인한 직원 역할로 거름)                                              |
 | GET    | `/api/v1/employees/companies/signups`                             | 기업 가입 신청 목록 (운영 담당)                                                    |
 | GET    | `/api/v1/employees/companies/{id}/signup?reason=`                 | 가입 신청 상세 (조회 사유 기록)                                                    |
 | POST   | `/api/v1/employees/companies/{id}/approve`                        | 가입 승인                                                                          |
