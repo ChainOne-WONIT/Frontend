@@ -4,7 +4,9 @@ import type {
   AlertStage,
   AuditLog,
   BankMessages,
+  BankMessage,
   BankRole,
+  BankRoleName,
   BankSummary,
   Chain,
   ChainTier,
@@ -30,6 +32,7 @@ import type {
   ViewReason,
 } from './types';
 import * as mock from '../mocks/bank';
+import { noticesFor } from './notices-data';
 
 const enc = encodeURIComponent;
 const REVIEW = '/api/v1/employees/review';
@@ -681,27 +684,84 @@ interface MessageDto {
   readOnOpen: boolean;
 }
 
-/** 단말 알림메시지 (로그인한 직원 역할의 알림만) — GET /api/v1/employees/messages */
+const BANK_ROLE_NAME: Record<BankRole, BankRoleName> = {
+  review: '심사',
+  loan: '여신',
+  ops: '운영',
+};
+
+/** 공지 알림을 확인한 기록 (공지가 프론트에 고정되어 있어 브라우저에 직원번호별로 둡니다) */
+const noticeReadKey = () => {
+  try {
+    const user = JSON.parse(sessionStorage.getItem('chainone.user') ?? 'null') as {
+      employeeNo?: string;
+    } | null;
+    return `chainone.noticeRead.${user?.employeeNo ?? ''}`;
+  } catch {
+    return 'chainone.noticeRead.';
+  }
+};
+function readNoticeIds(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(noticeReadKey()) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+}
+
+/** 이 역할 대상 공지 중 아직 확인하지 않은 것 → 알림 (누르면 그 공지가 열리고 알림에서 빠짐) */
+function noticeMessages(role: BankRole): BankMessage[] {
+  const read = new Set(readNoticeIds());
+  return noticesFor(BANK_ROLE_NAME[role])
+    .map((n) => ({
+      id: `notice-${n.id}`,
+      at: n.postedAt,
+      tag: n.kind,
+      title: n.title,
+      detail: `${n.author} 게시`,
+      to: `/bank/${role}/notices?id=${n.id}`,
+      readOnOpen: true,
+    }))
+    .filter((m) => !read.has(m.id));
+}
+
+/**
+ * 단말 알림메시지 (로그인한 직원 역할의 알림만) — GET /api/v1/employees/messages
+ * 백엔드가 역할별 처리할 일(심사 대기·대출 승인 대기·경보·상환 지연·가입 승인 대기)을 주고,
+ * 공지 알림은 프론트 고정 공지로 만듭니다. 최근 것이 위로 옵니다.
+ */
 export async function getBankMessages(role: BankRole): Promise<BankMessages> {
   if (USE_MOCK) return mock.mockBankMessages(role);
   const list = await request<MessageDto[]>('GET', '/api/v1/employees/messages');
+  const work: BankMessage[] = list.map((m) => ({
+    id: m.messageId,
+    at: toDateTime(m.createdAt),
+    tag: m.tag,
+    urgent: m.urgent,
+    title: m.title,
+    detail: m.detail,
+    to: m.to,
+    readOnOpen: m.readOnOpen,
+  }));
   return {
-    messages: list.map((m) => ({
-      id: m.messageId,
-      at: toDateTime(m.createdAt),
-      tag: m.tag,
-      urgent: m.urgent,
-      title: m.title,
-      detail: m.detail,
-      to: m.to,
-      readOnOpen: m.readOnOpen,
-    })),
+    messages: [...work, ...noticeMessages(role)].sort(
+      (a, b) => Number(!!b.urgent) - Number(!!a.urgent) || b.at.localeCompare(a.at),
+    ),
   };
 }
 
-/** 확인용 알림을 열어 봄 (다음부터 빠짐) — POST /api/v1/employees/messages/{id}/read */
+/**
+ * 확인용 알림을 열어 봄 (다음부터 빠짐).
+ * 상환 지연 등은 POST /api/v1/employees/messages/{id}/read 로 기록(log READ_MESSAGE)하고,
+ * 공지 알림은 브라우저에 확인 기록을 둡니다.
+ */
 export async function readBankMessage(role: BankRole, id: string): Promise<void> {
   if (USE_MOCK) return mock.mockReadBankMessage(role, id);
+  if (id.startsWith('notice-')) {
+    const read = readNoticeIds();
+    if (!read.includes(id)) localStorage.setItem(noticeReadKey(), JSON.stringify([...read, id]));
+    return;
+  }
   await request('POST', `/api/v1/employees/messages/${enc(id)}/read`);
 }
 
