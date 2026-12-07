@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { checkBankNetwork, loginBank } from '../../api/auth';
 import { USE_MOCK } from '../../api/client';
 import { Icon } from '../../components/Icon';
@@ -11,7 +11,10 @@ import { MOCK_BANK_ACCOUNTS } from '../../mocks/bank';
 export function BankLogin({ onCorp }: { onCorp: () => void }) {
   const { signIn } = useAuth();
   const navigate = useNavigate();
-  const net = useAsync(checkBankNetwork, []);
+  const [params, setParams] = useSearchParams();
+  // 접속 망은 주소의 network=internal로 정합니다. 바뀌면 다시 확인합니다.
+  const internal = params.get('network') === 'internal';
+  const net = useAsync(checkBankNetwork, [internal]);
   const [employeeNo, setEmployeeNo] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -19,6 +22,14 @@ export function BankLogin({ onCorp }: { onCorp: () => void }) {
 
   const blocked = !net.loading && (!!net.error || !net.data?.allowed);
   const allowed = !net.loading && !!net.data?.allowed;
+
+  /** 오른쪽 아래 작은 버튼: 주소에 network=internal을 붙이거나 떼서 내부망·외부망 접속 화면을 바꿉니다. */
+  const toggleNetwork = () => {
+    const next = new URLSearchParams(params);
+    if (internal) next.delete('network');
+    else next.set('network', 'internal');
+    setParams(next, { replace: true });
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -164,8 +175,8 @@ export function BankLogin({ onCorp }: { onCorp: () => void }) {
       {USE_MOCK && (
         <div className="mock-hint">
           <p>
-            목업 모드 · 주소에 <b>?type=bank&amp;network=internal</b> 을 붙이면 내부망 접속 화면에서
-            로그인할 수 있습니다.
+            목업 모드 · 오른쪽 아래 작은 버튼을 누르면(또는 주소에 <b>network=internal</b>을 붙이면)
+            내부망 접속 화면에서 로그인할 수 있습니다.
           </p>
           <ul className="mock-accounts">
             {MOCK_BANK_ACCOUNTS.map((a) => (
@@ -178,6 +189,16 @@ export function BankLogin({ onCorp }: { onCorp: () => void }) {
           </ul>
         </div>
       )}
+
+      <button
+        type="button"
+        className="net-toggle"
+        onClick={toggleNetwork}
+        title={internal ? '외부망 접속으로 바꾸기' : '내부망 접속으로 바꾸기'}
+        aria-label={internal ? '외부망 접속으로 바꾸기' : '내부망 접속으로 바꾸기'}
+      >
+        <Icon name={internal ? 'wifiOff' : 'wifi'} size={12} />
+      </button>
     </div>
   );
 }

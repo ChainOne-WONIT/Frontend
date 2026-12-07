@@ -177,6 +177,29 @@
   color: var(--amber);
   font-size: 12px;
 }
+/* 은행 로그인: 내부망·외부망 접속 화면을 바꾸는 아주 작은 버튼 (화면 오른쪽 아래) */
+.net-toggle {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.4;
+  cursor: pointer;
+}
+.net-toggle:hover,
+.net-toggle:focus-visible {
+  opacity: 1;
+  background: var(--gray-bg);
+}
 .mock-accounts {
   display: flex;
   flex-wrap: wrap;

@@ -101,8 +101,7 @@ npm run dev            # http://localhost:5173
 (발주를 주고받을 상대 기업은 회원가입 → 운영 담당 가입 승인으로 만들 수 있습니다. 새로고침 없이 이어서 해야 합니다.)
 
 - 기업 시연 계정: `chungwoon01` / `chainone1!` 청운도금(주) (5회 틀리면 잠김 메시지 확인 가능)
-- 은행 내부망 접속 화면: `/login?type=bank&network=internal`
-- 은행 외부망 차단 화면: `/login?type=bank`
+- 은행 로그인은 처음에 외부망 차단 화면(`/login?type=bank`)입니다. 화면 오른쪽 아래 아주 작은 버튼을 누르면 내부망 접속 화면(`/login?type=bank&network=internal`)으로 바뀌어 로그인할 수 있고, 다시 누르면 차단 화면으로 돌아갑니다. (목업·실서버 모드 모두 같음)
 - 은행 직원 계정 (내부망 접속 화면에서 로그인, 데이터는 `src/mocks/bank.ts`·`ops.ts`·`loan.ts`·`shared.ts`)
   - 심사 담당: `review01` / `chainone1!` 김하늘
   - 운영 담당: `ops01` / `chainone1!` 박서연
