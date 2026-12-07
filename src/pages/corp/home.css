@@ -310,6 +310,12 @@ button.bcard:hover {
 .dot--green {
   background: #22c55e;
 }
+.dot--violet {
+  background: #8b5cf6;
+}
+.dot--teal {
+  background: #14b8a6;
+}
 
 /* 진행 중 발주: 받은/낸 비율 막대 */
 .split {
@@ -402,12 +408,24 @@ button.bcard:hover {
 .bcard--due .bcard__num {
   color: #1f5fd1;
 }
+/* 할 일 다섯 줄이 카드 크기를 늘리지 않게 줄 간격과 높이를 줄입니다. */
+.bcard--todo .todo-list {
+  gap: 4px;
+  margin-top: 12px;
+}
 .bcard--todo .todo-list > span {
+  padding: 2px 10px;
   border: 1px solid #dbe9ff;
   background: #ffffff;
+  font-size: 13px;
+  line-height: 20px;
 }
 .bcard--todo .todo-list b {
+  min-width: 22px;
+  height: 20px;
+  border-radius: 7px;
   background: #eaf3ff;
+  font-size: 12px;
 }
 .bcard--orders .split__total {
   border-top-color: #cfe2fb;

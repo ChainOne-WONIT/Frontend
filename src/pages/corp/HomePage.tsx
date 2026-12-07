@@ -12,8 +12,10 @@ import './home.css';
 /** 내가 할 일 줄마다 붙는 점 색 */
 const TODO_TONE: Record<(typeof WORK_TODOS)[number], string> = {
   수락: 'amber',
+  '납품 등록': 'violet',
   '수령 확인': 'blue',
   '대금 지급 등록': 'green',
+  '입금 확인': 'teal',
 };
 
 /** 납기까지 남은 날 (양수면 남음, 음수면 지남) */
@@ -61,7 +63,7 @@ export function HomePage() {
   );
   const maxBucket = Math.max(1, ...buckets.map((b) => b.length));
   // 발주 화면의 작업중 탭·알림 버튼과 같은 기준(workTodo):
-  // 수주 수락 + 발주 수령 확인·대금 지급 등록
+  // 수주 수락·납품 등록·입금 확인 + 발주 수령 확인·대금 지급 등록
   const todoOf = all.map(workTodo);
   const todos = WORK_TODOS.map((label) => ({
     label: label === '수락' ? '수주 수락' : label,
