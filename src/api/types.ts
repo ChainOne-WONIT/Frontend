@@ -884,15 +884,20 @@ export interface RiskEvent {
   id: string;
   companyName: string;
   type: RiskEventType;
-  detail?: string;
   occurredAt: string;
   registeredBy: string;
   cancelled: boolean;
 }
 
+/** 이벤트를 등록할 기업 (검색 결과) */
+export interface EventCompany {
+  companyId: number;
+  companyName: string;
+  businessNo: string;
+}
+
 export interface RiskEvents {
   asOf: string;
-  companies: string[];
   events: RiskEvent[];
 }
 

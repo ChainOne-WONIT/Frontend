@@ -172,6 +172,7 @@ npm run dev            # http://localhost:5173
 | GET    | `/api/v1/employees/alerts/{id}?reason=`                           | 경보 상세 (조회 사유 기록)                                                         |
 | POST   | `/api/v1/employees/alerts/{id}/actions`                           | 경보 조치 기록 `{ actionType }`                                                    |
 | GET    | `/api/v1/employees/company-events`                                | 이벤트 신호 목록                                                                   |
+| GET    | `/api/v1/employees/company-events/companies?keyword=`             | 이벤트 등록 기업 검색 (가입 승인 기업, 기업명·사업자번호, 최대 20곳)               |
 | POST   | `/api/v1/employees/company-events`                                | 이벤트 등록 `{ companyId, eventType, occurredOn }`                                 |
 | GET    | `/api/v1/employees/companies/signups`                             | 기업 가입 신청 목록 (운영 담당)                                                    |
 | GET    | `/api/v1/employees/companies/{id}/signup?reason=`                 | 가입 신청 상세 (조회 사유 기록)                                                    |

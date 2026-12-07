@@ -3,6 +3,7 @@ import { ApiError, mockDelay } from '../api/client';
 import type {
   AlertActionType,
   AlertDetail,
+  EventCompany,
   LoanDashboard,
   LoanDetail,
   LoanList,
@@ -221,14 +222,25 @@ export function mockAlertAction(id: string, type: AlertActionType): Promise<Aler
 // ---------- 이벤트 신호 ----------
 const SEVERE: RiskEventType[] = ['부도', '회생 신청', '휴·폐업'];
 /** 이벤트를 등록할 수 있는 기업: 청운도금(주)과 운영 담당이 가입을 승인한 기업 */
-const companies = () => [
-  '청운도금(주)',
-  ...signupApps.filter((a) => a.status === 'APPROVED').map((a) => a.companyName),
-];
+const companies = (): EventCompany[] =>
+  [
+    '청운도금(주)',
+    ...signupApps.filter((a) => a.status === 'APPROVED').map((a) => a.companyName),
+  ].map((companyName, i) => ({ companyId: i + 1, companyName, businessNo: '' }));
+
+/** 이벤트 등록 기업 검색 (기업명 일부) */
+export function mockSearchEventCompanies(keyword: string): Promise<EventCompany[]> {
+  const q = keyword.trim();
+  return mockDelay(
+    companies()
+      .filter((c) => !q || c.companyName.includes(q))
+      .slice(0, 20),
+  );
+}
 let seq = 0;
 
 function eventsOverview(): RiskEvents {
-  return { asOf: AS_OF, companies: companies(), events };
+  return { asOf: AS_OF, events };
 }
 
 export function mockRiskEvents(): Promise<RiskEvents> {
@@ -240,7 +252,6 @@ export function mockRegisterEvent(req: {
   companyName: string;
   type: RiskEventType;
   occurredAt: string;
-  detail?: string;
 }): Promise<RiskEvents> {
   if (!req.companyName || !req.type || !req.occurredAt)
     return Promise.reject(
@@ -250,7 +261,6 @@ export function mockRegisterEvent(req: {
     id: `EV-N${++seq}`,
     companyName: req.companyName,
     type: req.type,
-    detail: req.detail?.trim() || undefined,
     occurredAt: req.occurredAt,
     registeredBy: OFFICER,
     cancelled: false,
@@ -276,7 +286,7 @@ export function mockRegisterEvent(req: {
   alert.signals.push({
     kind: 'event',
     label: `이벤트: ${req.type}`,
-    detail: `${req.occurredAt} 발생${ev.detail ? ` · ${ev.detail}` : ''}${SEVERE.includes(req.type) ? ' · 즉시 경보' : ''}`,
+    detail: `${req.occurredAt} 발생${SEVERE.includes(req.type) ? ' · 즉시 경보' : ''}`,
     eventId: ev.id,
   });
   addAudit({

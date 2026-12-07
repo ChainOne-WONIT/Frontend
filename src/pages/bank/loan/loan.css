@@ -106,3 +106,10 @@
   height: 100%;
   border-radius: 4px;
 }
+
+/* 이벤트 신호 등록: 기업 검색 칸 */
+.ev-search {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
