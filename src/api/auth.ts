@@ -48,13 +48,12 @@ export async function loginCorp(loginId: string, password: string): Promise<Logi
 
 /**
  * 은행 로그인 전 접속 망 확인 — 백엔드 미구현.
- * 백엔드가 접속 망을 막지 않으므로 실서버 모드에서는 통과로 둡니다.
+ * 목업·실서버 모드 모두 화면에서 흉내 냅니다: 처음에는 외부망(차단)이고,
+ * 주소에 network=internal이 있으면 내부망입니다. (로그인 화면 오른쪽 아래 작은 버튼으로 전환)
  */
 export function checkBankNetwork(): Promise<BankNetworkStatus> {
   if (USE_MOCK) return mock.mockBankNetwork();
-  return mockOnly('GET 접속 망 확인', () =>
-    Promise.resolve({ allowed: true, networkName: '확인 안 함 (백엔드 미구현)', ip: '-' }),
-  );
+  return mockOnly('GET 접속 망 확인', mock.mockBankNetwork);
 }
 
 /** 은행 직원 로그인 — POST /api/v1/auth/employees/login (loginId = 직원번호) */

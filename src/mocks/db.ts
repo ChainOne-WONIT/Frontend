@@ -83,7 +83,7 @@ export function mockLoginCorp(loginId: string, password: string): Promise<LoginR
   });
 }
 
-/** 목업에서는 주소에 ?network=internal 을 붙이면 내부망 접속으로 봅니다. */
+/** 주소에 ?network=internal 이 있으면 내부망 접속으로 봅니다. (은행 로그인 화면 오른쪽 아래 작은 버튼이 붙이고 뗍니다) */
 export function mockBankNetwork(): Promise<BankNetworkStatus> {
   const internal = new URLSearchParams(location.search).get('network') === 'internal';
   return mockDelay(
