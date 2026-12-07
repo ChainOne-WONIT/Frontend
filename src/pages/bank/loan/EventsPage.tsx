@@ -2,15 +2,7 @@ import { useState } from 'react';
 import { USE_MOCK } from '../../../api/client';
 import { cancelEvent, getRiskEvents, registerEvent, searchEventCompanies } from '../../../api/loan';
 import type { EventCompany, RiskEvents, RiskEventType } from '../../../api/types';
-import {
-  TError,
-  TFKeys,
-  TKV,
-  TLoading,
-  TSection,
-  TTitle,
-  TWarn,
-} from '../../../components/terminal';
+import { TError, TFKeys, TKV, TLoading, TSection, TTitle } from '../../../components/terminal';
 import { useAsync } from '../../../lib/useAsync';
 import './loan.css';
 
@@ -216,10 +208,6 @@ function EventsBody({ data, onChange }: { data: RiskEvents; onChange: (d: RiskEv
           },
         ]}
       />
-      <TWarn>
-        부도, 회생 신청, 휴·폐업은 점수와 관계없이 바로 경보가 됩니다. 체납과 신용등급 하락은 이벤트
-        점수가 더해집니다.
-      </TWarn>
       {msg && (
         <p className={msg.ok ? 'tt-note tt-c--ok' : 'tt-warn'} role={msg.ok ? 'status' : 'alert'}>
           {msg.ok ? '● ' : '✕ '}
