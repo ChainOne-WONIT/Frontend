@@ -19,6 +19,9 @@ import { useAsync } from '../../../lib/useAsync';
 import { LoanReasonWindow } from './LoanReason';
 import { eok, LOAN_STATUS_LABEL, LOAN_STATUS_TONE, STAGE_TONE } from './loan-format';
 
+/** 대시보드에 보여 줄 승인 대기 대출·경보 기업 수 (전체는 [승인 대기 전체]·리스크 경보 화면에서) */
+const DASHBOARD_TOP = 3;
+
 type Target = { kind: 'loan'; loan: LoanRow } | { kind: 'alert'; alert: RiskAlert };
 
 /** [L0100] 여신 대시보드 (단말형) */
@@ -33,8 +36,13 @@ export function LoanDashboardPage() {
   const [target, setTarget] = useState<Target | null>(null);
 
   const match = (n: string) => !name || n.includes(name.trim());
-  const loans = (data?.pendingLoans ?? []).filter((l) => match(l.companyName));
-  const alerts = (data?.alerts ?? []).filter((a) => match(a.companyName));
+  // 승인 대기 대출은 최근 신청 순, 경보 기업은 점수 높은 순으로 위에서 3개씩만 보여 줍니다.
+  const allLoans = (data?.pendingLoans ?? []).filter((l) => match(l.companyName));
+  const allAlerts = (data?.alerts ?? []).filter((a) => match(a.companyName));
+  const loans = [...allLoans]
+    .sort((a, b) => b.appliedAt.localeCompare(a.appliedAt))
+    .slice(0, DASHBOARD_TOP);
+  const alerts = [...allAlerts].sort((a, b) => b.score - a.score).slice(0, DASHBOARD_TOP);
   const sel = loans.find((l) => l.id === selected) ?? loans[0];
 
   return (
@@ -130,7 +138,7 @@ export function LoanDashboardPage() {
 
           <TSection
             title="승인 대기 대출"
-            right={`총 ${loans.length}건 · 행을 두 번 누르면 상세(조회 사유 입력)`}
+            right={`전체 ${allLoans.length}건 중 최근 ${loans.length}건 · 행을 두 번 누르면 상세(조회 사유 입력)`}
           />
           <table className="tt-table">
             <thead>
@@ -185,7 +193,10 @@ export function LoanDashboardPage() {
             </tbody>
           </table>
 
-          <TSection title="경보 기업" right="점수는 운영 설정 가중치로 계산" />
+          <TSection
+            title="경보 기업"
+            right={`전체 ${allAlerts.length}곳 중 점수 높은 ${alerts.length}곳 · 점수는 운영 설정 가중치로 계산`}
+          />
           <table className="tt-table">
             <thead>
               <tr>
@@ -274,7 +285,7 @@ export function LoanDashboardPage() {
                 onClick: () =>
                   downloadCsv('승인대기대출.csv', [
                     ['대출번호', '신청기업', '근거 발주', '발주처', '신청 금액', '확인 항목'],
-                    ...loans.map((l) => [
+                    ...allLoans.map((l) => [
                       l.id,
                       l.companyName,
                       l.orderId,
