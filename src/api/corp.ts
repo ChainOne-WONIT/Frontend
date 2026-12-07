@@ -561,9 +561,3 @@ export async function updateConsent(key: string, agreed: boolean): Promise<MyInf
     await request<MyInfoDto>('PATCH', `/api/v1/companies/me/consents/${termId}`, { agreed }),
   );
 }
-
-/** 비밀번호 변경 — PATCH /api/v1/companies/password */
-export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
-  if (USE_MOCK) return;
-  await request('PATCH', '/api/v1/companies/password', { currentPassword, newPassword });
-}
