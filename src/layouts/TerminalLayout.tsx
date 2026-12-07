@@ -240,8 +240,7 @@ export function TerminalLayout() {
               className={msgsOpen && panel === 'mine' ? 'is-on' : undefined}
               onClick={() => togglePanel('mine')}
             >
-              처리 기록{' '}
-              <b className="tm-badge tm-badge--blue">{activity.data?.items.length ?? 0}</b>
+              처리 기록
             </button>
             <button
               type="button"

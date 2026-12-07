@@ -32,6 +32,7 @@ import type {
   ViewReason,
 } from './types';
 import * as mock from '../mocks/bank';
+import { toAuditLog as toOpsAuditLog, type OpsLogDto } from './ops';
 import { noticesFor } from './notices-data';
 
 const enc = encodeURIComponent;
@@ -765,12 +766,16 @@ export async function readBankMessage(role: BankRole, id: string): Promise<void>
   await request('POST', `/api/v1/employees/messages/${enc(id)}/read`);
 }
 
-/** 로그인한 뒤 내 처리·조회 기록 — GET /api/v1/employees/me/logs?since= (since: 'YYYY-MM-DD HH:mm') */
+/**
+ * 로그인한 뒤 내 처리·조회 기록 — GET /api/v1/employees/logs/me?since= (since: 'YYYY-MM-DD HH:mm')
+ * 운영의 [처리·조회 기록]에 나오는 기록 중 로그인한 본인 것만, 같은 모양으로 보여 줍니다.
+ */
 export async function getMyActivity(employeeNo: string, since: string): Promise<MyActivity> {
   if (USE_MOCK) return mock.mockMyActivity(employeeNo, since);
   const iso = since.length >= 16 ? `${since.slice(0, 10)}T${since.slice(11, 16)}:00` : since;
-  const list = await request<
-    { logId: number; createdAt: string; actionType: string; content: string | null }[]
-  >('GET', `/api/v1/employees/me/logs?size=100&since=${enc(iso)}`);
-  return { since, items: list.map(toAuditLog) };
+  const list = await request<OpsLogDto[]>(
+    'GET',
+    `/api/v1/employees/logs/me?size=100&since=${enc(iso)}`,
+  );
+  return { since, items: list.map(toOpsAuditLog) };
 }
