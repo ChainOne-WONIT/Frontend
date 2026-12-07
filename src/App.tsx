@@ -23,6 +23,7 @@ import { AuditLogPage } from './pages/bank/ops/AuditLogPage';
 import { OpsDashboardPage } from './pages/bank/ops/OpsDashboardPage';
 import { SignupDetailPage } from './pages/bank/ops/SignupDetailPage';
 import { SignupApprovalsPage } from './pages/bank/ops/SignupApprovalsPage';
+import { SignupDecidedPage } from './pages/bank/ops/SignupDecidedPage';
 import { TerminalChainPage } from './pages/bank/review/TerminalChainPage';
 import { CompanyReviewLogsPage } from './pages/bank/review/CompanyReviewLogsPage';
 import { CompanyReviewPage } from './pages/bank/review/CompanyReviewPage';
@@ -122,6 +123,8 @@ export default function App() {
         <Route index element={<OpsDashboardPage />} />
         <Route path="signups" element={<SignupApprovalsPage />} />
         <Route path="signups/:id" element={<SignupDetailPage />} />
+        <Route path="rejected" element={<SignupDecidedPage key="rejected" kind="rejected" />} />
+        <Route path="approved" element={<SignupDecidedPage key="approved" kind="approved" />} />
         <Route path="logs" element={<AuditLogPage />} />
         <Route path="notices" element={<NoticesPage />} />
       </Route>

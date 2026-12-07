@@ -161,58 +161,9 @@ export function SignupApprovalsPage() {
             </p>
           )}
 
-          <div className="tt-halves">
-            <div>
-              <TSection title="반려" right={`${data.rejected.length}건`} />
-              <table className="tt-table">
-                <thead>
-                  <tr>
-                    <th>기업명</th>
-                    <th>반려일</th>
-                    <th>사유</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.rejected.length === 0 && (
-                    <tr className="tt-empty">
-                      <td colSpan={3}>반려한 신청이 없습니다.</td>
-                    </tr>
-                  )}
-                  {data.rejected.map((s) => (
-                    <tr key={s.id} className="is-link" onDoubleClick={() => setViewing(s)}>
-                      <td>{s.companyName}</td>
-                      <td className="c">{s.decidedAt?.slice(5)}</td>
-                      <td>{s.rejectReason}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div>
-              <TSection title="최근 승인" right={`${data.approved.length}건`} />
-              <table className="tt-table">
-                <thead>
-                  <tr>
-                    <th>기업명</th>
-                    <th>승인일</th>
-                    <th>처리자</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.approved.map((s) => (
-                    <tr key={s.id} className="is-link" onDoubleClick={() => setViewing(s)}>
-                      <td>{s.companyName}</td>
-                      <td className="c">{s.decidedAt}</td>
-                      <td>{s.decidedBy}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
           <p className="tt-note">
             ※ 외부 조회 없이 신청 정보로 판단합니다. 실제 서비스라면 국세청 사업자 상태 조회를
-            거칩니다.
+            거칩니다. 처리가 끝난 신청은 [반려]·[최근 승인] 화면에서 봅니다.
           </p>
 
           <TFKeys
@@ -221,18 +172,9 @@ export function SignupApprovalsPage() {
                 label: '엑셀 저장',
                 fkey: 'F9',
                 onClick: () =>
-                  downloadCsv('가입신청.csv', [
-                    [
-                      '신청번호',
-                      '기업명',
-                      '아이디',
-                      '사업자번호',
-                      '대표',
-                      '업종',
-                      '신청일',
-                      '상태',
-                    ],
-                    ...[...data.pending, ...data.rejected, ...data.approved].map((s) => [
+                  downloadCsv('가입승인대기.csv', [
+                    ['신청번호', '기업명', '아이디', '사업자번호', '대표', '업종', '신청일'],
+                    ...pending.map((s) => [
                       s.id,
                       s.companyName,
                       s.loginId,
@@ -240,7 +182,6 @@ export function SignupApprovalsPage() {
                       s.ceoName,
                       s.industry,
                       s.appliedAt,
-                      s.status,
                     ]),
                   ]),
               },

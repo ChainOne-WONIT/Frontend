@@ -276,6 +276,18 @@ export const TERMINAL_ROLES: Record<BankRole, TerminalRole> = {
         match: /^\/bank\/ops\/signups\/?$/,
       },
       {
+        code: 'O0230',
+        title: '반려',
+        path: '/bank/ops/rejected',
+        match: /^\/bank\/ops\/rejected\/?$/,
+      },
+      {
+        code: 'O0240',
+        title: '최근 승인',
+        path: '/bank/ops/approved',
+        match: /^\/bank\/ops\/approved\/?$/,
+      },
+      {
         code: 'O0400',
         title: '처리·조회 기록',
         path: '/bank/ops/logs',
@@ -304,6 +316,8 @@ export const TERMINAL_ROLES: Record<BankRole, TerminalRole> = {
         count: 'signupPending',
       },
       { label: '가입 신청 상세', depth: 2, match: /^\/bank\/ops\/signups\/.+/ },
+      { label: '반려', depth: 1, to: '/bank/ops/rejected', end: true },
+      { label: '최근 승인', depth: 1, to: '/bank/ops/approved', end: true },
       { label: '기록', depth: 0, group: true },
       { label: '처리·조회 기록', depth: 1, to: '/bank/ops/logs' },
       { label: '공지·규정', depth: 0, to: '/bank/ops/notices' },
