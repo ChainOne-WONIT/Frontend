@@ -267,35 +267,6 @@ button.bcard:hover {
   border-color: #ffffff;
 }
 
-/* 할 일 목록 */
-.todo-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 14px;
-}
-.todo-list > span {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: #f4f8fd;
-  font-size: 14px;
-  font-weight: 600;
-}
-.todo-list b {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 26px;
-  height: 26px;
-  margin-left: auto;
-  border-radius: 9px;
-  background: #ffffff;
-  color: var(--c-blue);
-  font-size: 13px;
-}
 .dot {
   width: 8px;
   height: 8px;
@@ -408,24 +379,65 @@ button.bcard:hover {
 .bcard--due .bcard__num {
   color: #1f5fd1;
 }
-/* 할 일 다섯 줄이 카드 크기를 늘리지 않게 줄 간격과 높이를 줄입니다. */
-.bcard--todo .todo-list {
+/* 내가 할 일: 수주·발주로 묶은 숫자 칸 (카드 크기는 다른 카드와 같게 유지) */
+.todo-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+.todo-group {
+  display: flex;
+  flex-direction: column;
   gap: 4px;
-  margin-top: 12px;
 }
-.bcard--todo .todo-list > span {
-  padding: 2px 10px;
-  border: 1px solid #dbe9ff;
-  background: #ffffff;
-  font-size: 13px;
-  line-height: 20px;
-}
-.bcard--todo .todo-list b {
-  min-width: 22px;
-  height: 20px;
-  border-radius: 7px;
-  background: #eaf3ff;
+.todo-group__side {
   font-size: 12px;
+  font-weight: 700;
+  line-height: 14px;
+  color: #5b7fb8;
+}
+.todo-group__cells {
+  display: flex;
+  gap: 6px;
+}
+.todo-cell {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 10px;
+  border: 1px solid #dbe9ff;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.todo-cell b {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 20px;
+  color: #9db3d3;
+  font-variant-numeric: tabular-nums;
+}
+.todo-cell.is-on b {
+  color: #1f5fd1;
+}
+.todo-cell > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--c-ink);
+}
+.todo-cell .dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
 }
 .bcard--orders .split__total {
   border-top-color: #cfe2fb;

@@ -17,12 +17,3 @@ export function workTodo(o: OrderSummary): string | null {
   if (o.status === 'RECEIVED') return '대금 지급 등록';
   return null;
 }
-
-/** 홈의 내가 할 일에 보여 줄 순서 (진행 순서대로) */
-export const WORK_TODOS = [
-  '수락',
-  '납품 등록',
-  '수령 확인',
-  '대금 지급 등록',
-  '입금 확인',
-] as const;
