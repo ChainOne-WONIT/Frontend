@@ -244,7 +244,7 @@ export async function getOpsDashboard(): Promise<OpsDashboard> {
   const [summary, signups, logs] = await Promise.all([
     getSummary('operation'),
     listSignups('PENDING').catch(warnEmpty<SignupApplication>('가입 신청 목록')),
-    fetchLogs({ from: today(), size: '10' }).catch(warnEmpty<AuditLog>('처리·조회 기록')),
+    fetchLogs({ from: today(), size: '5' }).catch(warnEmpty<AuditLog>('처리·조회 기록')),
   ]);
   return {
     ...summary,
