@@ -19,6 +19,8 @@ import { pendingLabel, pendingTone, stageText, stageTone } from './review-format
 import { share } from '../../../lib/format';
 
 const eok = (n: number) => (n / 1e8).toFixed(1);
+/** 대시보드에 보여 줄 심사 대기·경보 기업 수 (백엔드도 3건씩 보냄) */
+const DASHBOARD_TOP = 3;
 
 /** [R0100] 심사 대시보드 (단말형) */
 export function ReviewDashboardPage() {
@@ -29,7 +31,9 @@ export function ReviewDashboardPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [target, setTarget] = useState<ReviewApplication | null>(null);
 
-  const list = data?.today ?? [];
+  // 대시보드에는 심사 대기(최근 신청 순)와 경보 기업(점수 높은 순)을 위에서 3개씩만 보여 줍니다. 전체는 [전체 목록]에서.
+  const list = (data?.today ?? []).slice(0, DASHBOARD_TOP);
+  const alerts = (data?.alerts ?? []).slice(0, DASHBOARD_TOP);
   const sel = list.find((a) => a.id === selected) ?? list[0];
 
   // 검색 조건 줄이 없으므로, 툴바 [조회]와 F2는 화면을 다시 불러옵니다.
@@ -114,7 +118,10 @@ export function ReviewDashboardPage() {
             ]}
           />
 
-          <TSection title="심사 대기 목록" right={`총 ${list.length}건 · 행을 두 번 누르면 상세`} />
+          <TSection
+            title="심사 대기 목록"
+            right={`전체 ${data.counts.reviewPending}건 중 최근 ${list.length}건 · 행을 두 번 누르면 상세`}
+          />
           <table className="tt-table">
             <thead>
               <tr>
@@ -162,7 +169,7 @@ export function ReviewDashboardPage() {
 
           <TSection
             title="경보 기업 (심사 참고)"
-            right="여신 담당 경보와 연동 · 자동으로 한도를 줄이지 않음"
+            right={`전체 ${data.counts.alertCompanies}곳 중 점수 높은 ${alerts.length}곳 · 여신 담당 경보와 연동 · 자동으로 한도를 줄이지 않음`}
           />
           <table className="tt-table">
             <thead>
@@ -176,12 +183,12 @@ export function ReviewDashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {data.alerts.length === 0 && (
+              {alerts.length === 0 && (
                 <tr className="tt-empty">
                   <td colSpan={6}>경보 기업이 없습니다.</td>
                 </tr>
               )}
-              {data.alerts.map((a) => (
+              {alerts.map((a) => (
                 <tr key={a.id}>
                   <td>
                     <b>{a.companyName}</b>
