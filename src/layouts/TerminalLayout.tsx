@@ -237,17 +237,17 @@ export function TerminalLayout() {
           <nav className="tm-topmenu">
             <button
               type="button"
-              className={msgsOpen && panel === 'mine' ? 'is-on' : undefined}
-              onClick={() => togglePanel('mine')}
-            >
-              처리 기록
-            </button>
-            <button
-              type="button"
               className={msgsOpen && panel === 'msgs' ? 'is-on' : undefined}
               onClick={() => togglePanel('msgs')}
             >
               알림 <b className="tm-badge">{msgs.data?.messages.length ?? 0}</b>
+            </button>
+            <button
+              type="button"
+              className={msgsOpen && panel === 'mine' ? 'is-on' : undefined}
+              onClick={() => togglePanel('mine')}
+            >
+              처리 기록
             </button>
             <button type="button" onClick={logout}>
               로그아웃
