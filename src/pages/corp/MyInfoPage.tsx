@@ -89,7 +89,6 @@ export function MyInfoPage() {
                 ? `${bankName(data.payoutAccount.bankCode)} ${data.payoutAccount.accountCode}`
                 : '등록된 계좌가 없습니다. 은행 담당자에게 등록을 요청해 주세요.',
             ],
-            ['비밀번호', a.passwordChangedAt === '-' ? '-' : `${a.passwordChangedAt} 변경`],
           ]}
         />
       </Card>

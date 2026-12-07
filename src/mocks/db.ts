@@ -738,7 +738,6 @@ const myInfo: MyInfo = {
     loginId: 'chungwoon01',
     accountType: '협력기업',
     lastLogin: '2026.11.23 09:30',
-    passwordChangedAt: '2026-09-01',
   },
 };
 

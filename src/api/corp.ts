@@ -537,9 +537,8 @@ function toMyInfo(d: MyInfoDto): MyInfo {
     account: {
       loginId: d.account.loginId,
       accountType: d.account.accountType,
-      // 백엔드에 최근 접속·비밀번호 변경일 기록이 없습니다.
+      // 백엔드에 최근 접속 기록이 없습니다.
       lastLogin: toDateTime(d.account.lastLogin) || '-',
-      passwordChangedAt: toDate(d.account.passwordChangedAt) || '-',
     },
     payoutAccount: d.payoutAccount,
   };
