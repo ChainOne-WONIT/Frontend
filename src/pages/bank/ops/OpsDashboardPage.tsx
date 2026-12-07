@@ -16,6 +16,8 @@ import { SignupReasonWindow } from './OpsReason';
 import { share } from '../../../lib/format';
 
 const eok = (n: number) => (n / 1e8).toFixed(1);
+/** 대시보드에 보여 줄 가입 승인 대기·최근 처리 기록 수 (전체는 가입 승인·처리 기록 화면에서) */
+const DASHBOARD_TOP = 5;
 
 /** [O0100] 운영 대시보드 (단말형) */
 export function OpsDashboardPage() {
@@ -23,7 +25,14 @@ export function OpsDashboardPage() {
   const { data, error, loading, reload } = useAsync(getOpsDashboard, [], { refreshOnChange: true });
   const [selected, setSelected] = useState<string | null>(null);
   const [target, setTarget] = useState<SignupApplication | null>(null);
-  const sel = data?.pendingSignups.find((s) => s.id === selected) ?? data?.pendingSignups[0];
+  // 가입 승인 대기는 최근 신청 순, 처리 기록은 최근 순으로 위에서 5개씩만 보여 줍니다.
+  const signups = [...(data?.pendingSignups ?? [])]
+    .sort((a, b) => b.appliedAt.localeCompare(a.appliedAt))
+    .slice(0, DASHBOARD_TOP);
+  const logs = [...(data?.recentLogs ?? [])]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, DASHBOARD_TOP);
+  const sel = signups.find((s) => s.id === selected) ?? signups[0];
 
   return (
     <>
@@ -107,7 +116,7 @@ export function OpsDashboardPage() {
 
           <TSection
             title="가입 승인 대기"
-            right={`총 ${data.pendingSignups.length}건 · 행을 두 번 누르면 상세(조회 사유 입력)`}
+            right={`전체 ${data.counts.signupPending}건 중 최근 ${signups.length}건 · 행을 두 번 누르면 상세(조회 사유 입력)`}
           />
           <table className="tt-table">
             <thead>
@@ -123,12 +132,12 @@ export function OpsDashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {data.pendingSignups.length === 0 && (
+              {signups.length === 0 && (
                 <tr className="tt-empty">
                   <td colSpan={8}>승인을 기다리는 가입 신청이 없습니다.</td>
                 </tr>
               )}
-              {data.pendingSignups.map((s, i) => (
+              {signups.map((s, i) => (
                 <tr
                   key={s.id}
                   className={`is-link${sel?.id === s.id ? ' is-hl' : ''}`}
@@ -165,7 +174,10 @@ export function OpsDashboardPage() {
             </tbody>
           </table>
 
-          <TSection title="최근 처리 기록" right="모든 역할 · 최근 순" />
+          <TSection
+            title="최근 처리 기록"
+            right={`모든 역할 · 최근 ${logs.length}건 (전체는 [처리 기록])`}
+          />
           <table className="tt-table">
             <thead>
               <tr>
@@ -177,7 +189,12 @@ export function OpsDashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {data.recentLogs.map((l) => (
+              {logs.length === 0 && (
+                <tr className="tt-empty">
+                  <td colSpan={5}>오늘 처리 기록이 없습니다.</td>
+                </tr>
+              )}
+              {logs.map((l) => (
                 <tr key={l.id}>
                   <td className="c">{l.at.slice(5)}</td>
                   <td>{l.actor}</td>

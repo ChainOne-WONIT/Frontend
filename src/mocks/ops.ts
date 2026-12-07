@@ -19,7 +19,7 @@ export function mockOpsDashboard(): Promise<OpsDashboard> {
     asOf: AS_OF,
     ...bankSummary(),
     pendingSignups: signupApps.filter((s) => s.status === 'PENDING'),
-    recentLogs: auditLogs.slice(0, 3),
+    recentLogs: auditLogs.slice(0, 5),
   });
 }
 
