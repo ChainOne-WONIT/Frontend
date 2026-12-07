@@ -6,15 +6,30 @@ import { Icon } from '../../components/Icon';
 import { ErrorBox, Loading, StatusPill } from '../../components/ui';
 import { dot, won } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
-import { WORK_TODOS, workTodo } from './order-work';
+import { workTodo } from './order-work';
 import './home.css';
 
-/** 내가 할 일 줄마다 붙는 점 색 */
-const TODO_TONE: Record<(typeof WORK_TODOS)[number], string> = {
-  수락: 'amber',
-  '수령 확인': 'blue',
-  '대금 지급 등록': 'green',
-};
+/**
+ * 내가 할 일 칸: 받은 발주(수주)와 낸 발주로 묶고, 진행 순서대로 둡니다.
+ * label은 workTodo가 돌려주는 값, tone은 칸에 붙는 점 색입니다.
+ */
+const TODO_GROUPS = [
+  {
+    side: '수주',
+    items: [
+      { label: '수락', tone: 'amber' },
+      { label: '납품 등록', tone: 'violet' },
+      { label: '입금 확인', tone: 'teal' },
+    ],
+  },
+  {
+    side: '발주',
+    items: [
+      { label: '수령 확인', tone: 'blue' },
+      { label: '대금 지급 등록', tone: 'green' },
+    ],
+  },
+];
 
 /** 납기까지 남은 날 (양수면 남음, 음수면 지남) */
 function daysLeft(due: string): number {
@@ -61,13 +76,9 @@ export function HomePage() {
   );
   const maxBucket = Math.max(1, ...buckets.map((b) => b.length));
   // 발주 화면의 작업중 탭·알림 버튼과 같은 기준(workTodo):
-  // 수주 수락 + 발주 수령 확인·대금 지급 등록
+  // 수주 수락·납품 등록·입금 확인 + 발주 수령 확인·대금 지급 등록
   const todoOf = all.map(workTodo);
-  const todos = WORK_TODOS.map((label) => ({
-    label: label === '수락' ? '수주 수락' : label,
-    count: todoOf.filter((t) => t === label).length,
-    tone: TODO_TONE[label],
-  }));
+  const countOf = (label: string) => todoOf.filter((t) => t === label).length;
   const todo = todoOf.filter(Boolean).length;
   const list: OrderSummary[] = tab === 'received' ? data.received : data.sent;
   const shortName = company.name.replace(/\(주\)|주식회사/g, '').trim();
@@ -154,12 +165,24 @@ export function HomePage() {
             {todo}
             <small>건</small>
           </span>
-          <span className="todo-list">
-            {todos.map((t) => (
-              <span key={t.label}>
-                <i className={`dot dot--${t.tone}`} />
-                {t.label}
-                <b>{t.count}</b>
+          <span className="todo-groups">
+            {TODO_GROUPS.map((g) => (
+              <span key={g.side} className="todo-group">
+                <span className="todo-group__side">{g.side}</span>
+                <span className="todo-group__cells">
+                  {g.items.map((t) => {
+                    const n = countOf(t.label);
+                    return (
+                      <span key={t.label} className={`todo-cell${n ? ' is-on' : ''}`}>
+                        <b>{n}</b>
+                        <span>
+                          <i className={`dot dot--${t.tone}`} />
+                          {t.label}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </span>
               </span>
             ))}
           </span>
