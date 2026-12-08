@@ -96,7 +96,6 @@ export async function signupCorp(body: SignupRequest): Promise<SignupResponse> {
     return { termId: t.id, agreed };
   });
 
-  const m = body.manager;
   const r = await request<CompanySignupResult>('POST', '/api/v1/companies/signup', {
     businessNumber: body.company.bizNo,
     loginId: body.account.loginId,
@@ -108,10 +107,6 @@ export async function signupCorp(body: SignupRequest): Promise<SignupResponse> {
     postalCode: body.company.postalCode,
     address: body.company.address,
     addressDetail: body.company.addressDetail || '-',
-    contactName: m.name,
-    contactDepartmentPosition: [m.department, m.position].filter(Boolean).join(' ') || null,
-    contactPhone: m.phone,
-    contactEmail: m.email,
     notificationPreferences: {
       orderProgressEmail: body.notifications.orderProgress.email,
       orderProgressSms: body.notifications.orderProgress.sms,

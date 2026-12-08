@@ -15,7 +15,6 @@ const INDUSTRIES = [
   '전장 부품',
   '기타 제조',
 ];
-const EMAIL_DOMAINS = ['naver.com', 'gmail.com', 'daum.net', 'kakao.com'];
 
 const ID_RE = /^[a-z0-9]{6,20}$/;
 const PW_RE = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,20}$/;
@@ -33,19 +32,11 @@ const empty = {
   postalCode: '',
   address: '',
   addressDetail: '',
-  managerName: '',
-  department: '',
-  position: '',
-  phone1: '010',
-  phone2: '',
-  phone3: '',
-  emailId: '',
-  emailDomain: '',
   bankCode: '',
   accountNo: '',
 };
 type Form = typeof empty;
-type Errors = Partial<Record<keyof Form | 'biz' | 'phone' | 'email', string>>;
+type Errors = Partial<Record<keyof Form | 'biz', string>>;
 
 interface Props {
   consents: Record<ConsentKey, boolean>;
@@ -111,11 +102,6 @@ export function InfoStep({ consents, onBack, onDone }: Props) {
     if (!f.industry) e.industry = '업종을 선택해 주세요.';
     if (!f.postalCode.trim() || !f.address.trim())
       e.address = '우편번호 검색으로 사업장 주소를 선택해 주세요.';
-    if (!f.managerName.trim()) e.managerName = '담당자 성명을 입력해 주세요.';
-    if (f.phone1.length < 3 || f.phone2.length < 3 || f.phone3.length !== 4)
-      e.phone = '휴대폰 번호를 확인해 주세요.';
-    if (!f.emailId.trim() || !/^[\w.-]+\.[a-z]{2,}$/i.test(f.emailDomain))
-      e.email = '이메일 주소를 확인해 주세요.';
     if (!f.bankCode) e.bankCode = '은행을 선택해 주세요.';
     else if (!isAccountNo(f.accountNo.trim()))
       e.bankCode = '계좌번호를 숫자 10~14자리로 입력해 주세요. (- 는 넣어도 됩니다)';
@@ -144,13 +130,6 @@ export function InfoStep({ consents, onBack, onDone }: Props) {
           postalCode: f.postalCode.trim(),
           address: f.address.trim(),
           addressDetail: f.addressDetail.trim(),
-        },
-        manager: {
-          name: f.managerName.trim(),
-          department: f.department.trim(),
-          position: f.position.trim(),
-          phone: `${f.phone1}-${f.phone2}-${f.phone3}`,
-          email: `${f.emailId.trim()}@${f.emailDomain.trim()}`,
         },
         notifications: notify,
         payoutAccount: { bankCode: f.bankCode, accountCode: f.accountNo.trim() },
@@ -310,68 +289,6 @@ export function InfoStep({ consents, onBack, onDone }: Props) {
               onClick: () => setPostcodeOpen(true),
             })}
             {inp('addressDetail', '상세 주소', 200, { ref: detailRef })}
-          </Row>
-        </Group>
-
-        <Group title="담당자 정보">
-          <Row label="담당자 성명" required error={errors.managerName}>
-            {inp('managerName', '담당자 성명', 200)}
-          </Row>
-          <Row label="부서 / 직위">
-            {inp('department', '부서', 200)}
-            {inp('position', '직위', 160)}
-          </Row>
-          <Row
-            label="휴대폰 번호"
-            required
-            error={errors.phone}
-            help="가입 승인 결과를 문자로 알려 드립니다."
-          >
-            <input
-              className={`input${errors.phone ? ' input--error' : ''}`}
-              style={{ width: 90 }}
-              value={f.phone1}
-              onChange={digits('phone1', 3)}
-              inputMode="numeric"
-              aria-label="휴대폰 앞자리"
-            />
-            <span className="dash">-</span>
-            <input
-              className={`input${errors.phone ? ' input--error' : ''}`}
-              style={{ width: 100 }}
-              placeholder="0000"
-              value={f.phone2}
-              onChange={digits('phone2', 4)}
-              inputMode="numeric"
-              aria-label="휴대폰 가운데 자리"
-            />
-            <span className="dash">-</span>
-            <input
-              className={`input${errors.phone ? ' input--error' : ''}`}
-              style={{ width: 100 }}
-              placeholder="0000"
-              value={f.phone3}
-              onChange={digits('phone3', 4)}
-              inputMode="numeric"
-              aria-label="휴대폰 뒷자리"
-            />
-          </Row>
-          <Row label="이메일" required error={errors.email}>
-            {inp('emailId', '이메일 아이디', 200)}
-            <span className="dash">@</span>
-            {inp('emailDomain', '직접 입력', 180)}
-            <select
-              className="input"
-              style={{ width: 150 }}
-              value=""
-              onChange={(e) => setF((p) => ({ ...p, emailDomain: e.target.value }))}
-              aria-label="이메일 도메인 선택"
-            >
-              <option value="">선택</option>
-              {EMAIL_DOMAINS.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
           </Row>
         </Group>
 

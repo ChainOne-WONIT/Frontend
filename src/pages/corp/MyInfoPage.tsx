@@ -39,7 +39,6 @@ export function MyInfoPage() {
               ['대표자', c.ceoName],
               ['업종', c.industry],
               ['사업장 주소', c.address],
-              ['담당자 이메일', c.email],
             ]}
           />
           <div style={{ marginTop: 12 }}>

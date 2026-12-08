@@ -122,7 +122,6 @@ export function mockSignup(req: SignupRequest): Promise<SignupResponse> {
       bizNo: req.company.bizNo,
       ceoName: req.company.ceoName,
       industry: req.company.industry,
-      email: req.manager.email,
       consents: {
         financialInfo: req.consents.financialInfo,
         creditInfo: req.consents.creditInfo,
@@ -132,7 +131,6 @@ export function mockSignup(req: SignupRequest): Promise<SignupResponse> {
       zipCode: req.company.postalCode,
       address: req.company.address,
       addressDetail: req.company.addressDetail,
-      manager: req.manager,
       notifications: req.notifications,
     },
   );
@@ -440,7 +438,7 @@ function directory(): CompanyPublicInfo[] {
         bizNo: a.bizNo,
         establishedOn: '',
         address: x ? `${x.address} ${x.addressDetail}`.trim() : '',
-        phone: x?.manager.phone ?? '',
+        phone: '',
       };
     });
 }
@@ -708,7 +706,6 @@ const myInfo: MyInfo = {
     ceoName: '오청운',
     industry: '도금·표면처리',
     address: '인천 남동구 남동대로 215 3블록',
-    email: 'fin@chungwoon.example',
   },
   consents: [
     {

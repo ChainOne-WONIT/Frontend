@@ -59,13 +59,6 @@ export interface SignupRequest {
     address: string;
     addressDetail: string;
   };
-  manager: {
-    name: string;
-    department: string;
-    position: string;
-    phone: string;
-    email: string;
-  };
   notifications: {
     orderProgress: { email: boolean; sms: boolean };
     riskAlert: { email: boolean; sms: boolean };
@@ -353,7 +346,6 @@ export interface MyInfo {
     ceoName: string;
     industry: string;
     address: string;
-    email: string;
   };
   consents: {
     key: ConsentKey;
@@ -692,7 +684,6 @@ export interface SignupApplication {
   bizNo: string;
   ceoName: string;
   industry: string;
-  email: string;
   appliedAt: string;
   /** 선택 동의 */
   consents: { financialInfo: boolean; creditInfo: boolean };
@@ -709,7 +700,6 @@ export interface SignupExtra {
   zipCode: string;
   address: string;
   addressDetail: string;
-  manager: SignupRequest['manager'];
   notifications: SignupRequest['notifications'];
 }
 
