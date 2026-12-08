@@ -25,22 +25,10 @@ const GRADE_TONE: Record<GradeStatus, PillTone> = {
   EXCLUDED: 'bad',
 };
 
-/** 신용위험 평가 카드: 제목 줄에 열람 범위 안내, 작은 게이지, 등급, 판정 근거 */
+/** 신용위험 평가 카드: 작은 게이지, 등급, 판정 근거, 열람 범위 안내 */
 function RiskCard({ grade }: { grade: NonNullable<FundOverview['grade']> }) {
   return (
-    <Card
-      title="신용위험 평가"
-      className="risk-card"
-      right={
-        <span
-          className="risk__scope"
-          title="등급은 본인과 은행만 봅니다. 거래처에는 보이지 않습니다."
-        >
-          <Icon name="info" size={15} />
-          본인·은행만 봅니다
-        </span>
-      }
-    >
+    <Card title="신용위험 평가" className="risk-card">
       <RiskGauge score={grade.score} />
       <div className="risk__summary">
         <Pill tone={GRADE_TONE[grade.label]}>{CORP_GRADE_LABEL[grade.label]}</Pill>
@@ -53,6 +41,9 @@ function RiskCard({ grade }: { grade: NonNullable<FundOverview['grade']> }) {
           </li>
         ))}
       </ul>
+      <div style={{ marginTop: 14 }}>
+        <Note>등급은 본인과 은행만 봅니다. 거래처에는 보이지 않습니다.</Note>
+      </div>
     </Card>
   );
 }
