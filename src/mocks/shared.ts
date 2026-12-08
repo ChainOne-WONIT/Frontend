@@ -37,7 +37,7 @@ export function isMessageHandled(role: string, messageId: string) {
 // ---------- 기업 가입 신청 ----------
 export const signupApps: SignupApplication[] = [];
 
-/** 가입 신청서의 나머지 내용 (주소·담당자·알림 설정) */
+/** 가입 신청서의 나머지 내용 (주소·알림 설정) */
 export const signupExtras: Record<string, SignupExtra> = {};
 
 /** 기업 회원가입 신청이 들어오면 운영 담당의 승인 대기 목록에 올립니다. */

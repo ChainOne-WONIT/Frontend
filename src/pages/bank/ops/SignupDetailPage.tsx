@@ -128,24 +128,8 @@ function DetailView({ id, reason }: { id: string; reason: SignupViewReason }) {
               />
             </div>
             <div>
-              <TSection title="담당자 정보" />
-              <TKV
-                labelWidth={110}
-                rows={[
-                  [{ label: '담당자 성명', value: d.manager.name, strong: true }],
-                  [
-                    {
-                      label: '부서 / 직위',
-                      value:
-                        [d.manager.department, d.manager.position].filter(Boolean).join(' / ') ||
-                        '-',
-                    },
-                  ],
-                  [{ label: '휴대폰 번호', value: d.manager.phone }],
-                  [{ label: '이메일', value: d.manager.email }],
-                  [{ label: '아이디', value: d.loginId }],
-                ]}
-              />
+              <TSection title="계정 정보" />
+              <TKV labelWidth={110} rows={[[{ label: '아이디', value: d.loginId }]]} />
             </div>
           </div>
 

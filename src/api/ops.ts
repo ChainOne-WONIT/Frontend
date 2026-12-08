@@ -43,8 +43,6 @@ function toSignupApplication(d: SignupSummaryDto): SignupApplication {
     bizNo: formatBizNo(d.businessNo),
     ceoName: d.ceoName ?? '',
     industry: d.industry ?? '',
-    // 목록 응답에는 이메일이 없습니다 (상세에서 보임).
-    email: '',
     appliedAt: toDate(d.createdAt),
     consents: {
       financialInfo: !!d.optionalConsents?.financialInfo,
@@ -100,10 +98,6 @@ interface SignupDetailDto {
   postalCode: string | null;
   address: string | null;
   addressDetail: string | null;
-  contactName: string | null;
-  contactDepartmentPosition: string | null;
-  contactPhone: string | null;
-  contactEmail: string | null;
   loginId: string;
   terms: { termId: number; termTitle: string; required: boolean | null; agreed: boolean | null }[];
   notifications: {
@@ -131,8 +125,6 @@ export async function getSignupDetail(id: string, reason: SignupViewReason): Pro
     agreed: !!t.agreed,
   }));
   const agreedOf = (k: string) => consentList.some((c) => c.key === k && c.agreed);
-  // '구매팀 과장' → 부서 '구매팀', 직위 '과장'
-  const [department = '', ...rest] = (d.contactDepartmentPosition ?? '').split(' ');
   const n = d.notifications;
   return {
     id: String(d.companyId),
@@ -141,7 +133,6 @@ export async function getSignupDetail(id: string, reason: SignupViewReason): Pro
     bizNo: formatBizNo(d.businessNo),
     ceoName: d.ceoName ?? '',
     industry: d.industry ?? '',
-    email: d.contactEmail ?? '',
     appliedAt: toDate(d.createdAt),
     consents: { financialInfo: agreedOf('financialInfo'), creditInfo: agreedOf('creditInfo') },
     status: d.status,
@@ -152,13 +143,6 @@ export async function getSignupDetail(id: string, reason: SignupViewReason): Pro
     zipCode: d.postalCode ?? '',
     address: d.address ?? '',
     addressDetail: d.addressDetail ?? '',
-    manager: {
-      name: d.contactName ?? '',
-      department,
-      position: rest.join(' '),
-      phone: d.contactPhone ?? '',
-      email: d.contactEmail ?? '',
-    },
     notifications: {
       orderProgress: { email: !!n?.orderProgress?.email, sms: !!n?.orderProgress?.sms },
       riskAlert: { email: !!n?.riskAlert?.email, sms: !!n?.riskAlert?.sms },
