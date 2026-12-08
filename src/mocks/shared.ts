@@ -13,7 +13,7 @@ export function nowStamp() {
 export const settings: OpsSettings = {
   grade: { stableBelow: 4, excludeFrom: 8, perOrderRatio: 80 },
   weights: { payDelay: 40, repayDelay: 20, orderDrop: 20, deliveryDelay: 10, event: 10 },
-  stages: { watch: 40, caution: 50, alert: 60 },
+  stages: { caution: 40, danger: 70 },
 };
 
 // ---------- 처리·조회 기록 (고치거나 지울 수 없음) ----------

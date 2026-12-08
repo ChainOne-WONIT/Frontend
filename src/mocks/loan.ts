@@ -171,7 +171,7 @@ function alertsOverview(): RiskAlerts {
     asOf: AS_OF,
     stats: {
       alertCompanies: alerts.length,
-      cautionOrAbove: alerts.filter((a) => a.stage === '주의' || a.stage === '경보').length,
+      danger: alerts.filter((a) => a.stage === '위험').length,
       // 기존 신호 3건 + 이번 주에 새로 등록한 이벤트
       newSignalsThisWeek:
         3 +

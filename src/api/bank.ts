@@ -40,12 +40,11 @@ const REVIEW = '/api/v1/employees/review';
 
 // ---------- 공통 변환 ----------
 
-/** 경보 점수 → 단계 (백엔드 AlertStage: 관심 40 · 주의 50 · 경보 60) */
+/** 위험 점수 → 단계 (백엔드 AlertStage: 주의 40 · 위험 70) */
 export function stageOf(score: number): AlertStage {
-  if (score >= 60) return '경보';
-  if (score >= 50) return '주의';
-  if (score >= 40) return '관심';
-  return '정상';
+  if (score >= 70) return '위험';
+  if (score >= 40) return '주의';
+  return '안정';
 }
 
 /** 백엔드 LogActionType → 화면 문구 */
@@ -305,6 +304,8 @@ interface ReviewDetailDto {
   grade: {
     defaultProbability: number | string | null;
     gradeStatus: GradeStatus | null;
+    /** AI 위험평가 점수 0~100. 평가 전이면 null */
+    score: number | null;
     explanation: string | null;
     factors: { text: string; delta: number | string }[];
     stableBelow: number;
@@ -362,8 +363,7 @@ export async function getReviewDetail(id: string, reason: ViewReason): Promise<R
       factors: (g?.factors ?? []).map((f) => ({ text: f.text, delta: num(f.delta) })),
       stableBelow: num(g?.stableBelow),
       excludeFrom: num(g?.excludeFrom),
-      // 백엔드에 신용위험 점수(0~100)가 아직 없습니다.
-      score: 0,
+      score: num(g?.score),
       riskLabel: gradeLabel,
     },
     // 끝난 발주 내역 API가 아직 없습니다.
@@ -587,7 +587,7 @@ function toChain(c: ChainDto): Chain {
       name: n.companyName,
       companyId: n.companyId,
       tier: n.tier as ChainTier,
-      stage: (n.alertStage as AlertStage) ?? '정상',
+      stage: (n.alertStage as AlertStage) ?? '안정',
     })),
     links: c.orders.map((o) => ({ orderId: o.orderNumber })),
     rows: c.orders.map((o) => ({

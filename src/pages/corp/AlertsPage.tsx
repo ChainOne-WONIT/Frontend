@@ -8,12 +8,11 @@ import type { PillTone } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
 
 const STAGES: [AlertStage, string, string][] = [
-  ['정상', '경보 없음', 'ok'],
-  ['관심', '40점 이상', 'watch'],
-  ['주의', '50점 이상', 'caution'],
-  ['경보', '60점 이상 · 부도·회생 즉시', 'alert'],
+  ['안정', '경보 없음 · 40점 미만', 'ok'],
+  ['주의', '40점 이상', 'watch'],
+  ['위험', '70점 이상 · 부도·회생 즉시', 'alert'],
 ];
-const TONE: Record<AlertStage, PillTone> = { 정상: 'ok', 관심: 'warn', 주의: 'warn', 경보: 'bad' };
+const TONE: Record<AlertStage, PillTone> = { 안정: 'ok', 주의: 'warn', 위험: 'bad' };
 
 export type AlertsView = 'current' | 'resolved';
 
@@ -24,7 +23,7 @@ const VIEW_HEAD: Record<AlertsView, { title: string; sub: string }> = {
   },
   resolved: {
     title: '해제된 경보',
-    sub: '직접 거래하는 상대의 경보 가운데 최근에 정상으로 돌아온 것을 보여 줍니다.',
+    sub: '직접 거래하는 상대의 경보 가운데 최근에 안정으로 돌아온 것을 보여 줍니다.',
   },
 };
 
@@ -123,7 +122,7 @@ export function AlertsPage({ view }: { view: AlertsView }) {
                           {a.resolvedAt} 해제 · {a.reasons.join(' · ')}
                         </div>
                       </div>
-                      <Pill tone="ok">관심 → 정상</Pill>
+                      <Pill tone="ok">{a.stage === '안정' ? '해제' : `${a.stage} → 안정`}</Pill>
                     </li>
                   ))}
                 </ul>

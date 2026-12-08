@@ -100,7 +100,7 @@ export function LoanDashboardPage() {
                   tone: 'warn',
                 },
                 {
-                  label: '경보 기업 (관심 이상)',
+                  label: '경보 기업 (주의 이상)',
                   value: `${data.counts.alertCompanies}곳`,
                   right: true,
                   strong: true,
@@ -127,8 +127,8 @@ export function LoanDashboardPage() {
                   strong: true,
                 },
                 {
-                  label: '주의 이상',
-                  value: `${data.alerts.filter((a) => a.stage === '주의' || a.stage === '경보').length}곳`,
+                  label: '위험',
+                  value: `${data.alerts.filter((a) => a.stage === '위험').length}곳`,
                   right: true,
                   strong: true,
                 },

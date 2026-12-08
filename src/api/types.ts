@@ -261,7 +261,7 @@ export type CorpLimitStatus = 'NONE' | 'REVIEWING' | 'APPROVED' | 'REAPPLYING';
 
 /**
  * 신용 등급 (백엔드 GradeStatus와 같음): STABLE · WATCH · EXCLUDED.
- * 화면 문구는 은행 화면이 안정·관찰·제외, 기업 화면이 안정·관심·주의입니다 (lib/status.ts).
+ * AI 위험평가 점수(0~100)로 정하며, 화면 문구는 은행·기업 모두 안정·주의·위험입니다 (lib/status.ts).
  * 기업 한도는 등급마다 지원 가능 한도가 다릅니다.
  */
 export type GradeStatus = 'STABLE' | 'WATCH' | 'EXCLUDED';
@@ -329,7 +329,8 @@ export interface FundOverview {
 }
 
 // ---------- 경보 ----------
-export type AlertStage = '정상' | '관심' | '주의' | '경보';
+/** 위험 단계 (백엔드 AlertStage): 안정 0~39 · 주의 40~69 · 위험 70~100. 경보는 주의 이상일 때 생깁니다 */
+export type AlertStage = '안정' | '주의' | '위험';
 
 export interface PartnerAlert {
   companyName: string;
@@ -498,10 +499,10 @@ export interface ReviewDetail extends ReviewApplication {
     label: GradeStatus;
     /** 판정에 크게 영향을 준 항목. delta > 0 이면 위험을 높임 */
     factors: { text: string; delta: number }[];
-    /** 등급 기준 (운영 설정값): 안정 기준 미만 / 제외 기준 이상 */
+    /** 등급 기준 점수: 주의 기준(stableBelow) 미만 안정 / 위험 기준(excludeFrom) 이상 위험 */
     stableBelow: number;
     excludeFrom: number;
-    /** 신용위험 점수 0~100 (높을수록 위험). 0~39 안정 · 40~69 관심 · 70~100 주의 */
+    /** 신용위험 점수 0~100 (높을수록 위험). 0~39 안정 · 40~69 주의 · 70~100 위험 */
     score: number;
     /** 점수 구간에 따른 신용위험 평가 등급 (기업 화면과 같은 기준) */
     riskLabel: GradeStatus;
@@ -744,8 +745,8 @@ export interface OpsSettings {
     deliveryDelay: number;
     event: number;
   };
-  /** 경보 단계 기준 (점 이상) */
-  stages: { watch: number; caution: number; alert: number };
+  /** 위험 단계 기준 (점 이상): 주의 · 위험 */
+  stages: { caution: number; danger: number };
 }
 
 export interface AuditQuery {
@@ -858,7 +859,8 @@ export interface RiskAlerts {
   asOf: string;
   stats: {
     alertCompanies: number;
-    cautionOrAbove: number;
+    /** 위험 단계 경보 수 */
+    danger: number;
     newSignalsThisWeek: number;
     actionsDone: number;
   };

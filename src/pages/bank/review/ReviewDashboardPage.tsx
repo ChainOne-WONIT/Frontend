@@ -87,7 +87,7 @@ export function ReviewDashboardPage() {
                   strong: true,
                 },
                 {
-                  label: '경보 기업 (관심 이상)',
+                  label: '경보 기업 (주의 이상)',
                   value: `${data.counts.alertCompanies}곳`,
                   right: true,
                   strong: true,
@@ -194,7 +194,7 @@ export function ReviewDashboardPage() {
                     <b>{a.companyName}</b>
                   </td>
                   <td className="c">
-                    <TTag tone={a.stage === '관심' ? 'warn' : 'bad'}>{a.stage}</TTag>
+                    <TTag tone={a.stage === '위험' ? 'bad' : 'warn'}>{a.stage}</TTag>
                   </td>
                   <td className="r">{a.score}점</td>
                   <td>{a.signals.map((s) => `${s.label} +${s.points}`).join(' · ')}</td>

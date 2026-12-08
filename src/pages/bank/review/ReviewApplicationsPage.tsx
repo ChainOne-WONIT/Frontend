@@ -30,7 +30,7 @@ import {
 /** 심사 대기 조회구분: 현재 등급으로 볼지, 상태(신규 심사·재심사)로 볼지 */
 type PendingScope = '' | 'stage' | 'kind';
 const NO_STAGE = 'NONE';
-const STAGES: AlertStage[] = ['정상', '관심', '주의', '경보'];
+const STAGES: AlertStage[] = ['안정', '주의', '위험'];
 const KINDS: ReviewKind[] = ['NEW', 'RE'];
 const KODIT = 'KODIT';
 /** 조회구분에 따라 [구분]에 나오는 항목 */

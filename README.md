@@ -191,9 +191,9 @@ API는 백엔드 enum과 같은 영문 코드를 주고받고, 화면 문구는 
 | 발주 상태                          | `PENDING` · `ACCEPTED` · `DELIVERED` · `RECEIVED` · `PAID` · `COMPLETED` · `REJECTED` · `CANCELED`                    |
 | 한도 신청 (LimitApplicationStatus) | `SUBMITTED` · `REVIEWING` · `PENDING_GUARANTEE` · `BANK_REJECTED` · `GUARANTEE_REJECTED` · `APPROVED`, 신청 전 `NONE` |
 | 대출 (LoanStatus)                  | `REQUESTED` · `HOLD` · `EXECUTED` · `OVERDUE` · `REPAID`                                                              |
-| 신용 등급 (GradeStatus)            | `STABLE` · `WATCH` · `EXCLUDED` (은행 화면 안정·관찰·제외, 기업 화면 안정·관심·주의)                                  |
+| 신용 등급 (GradeStatus)            | `STABLE` · `WATCH` · `EXCLUDED` (AI 위험평가 점수 기준, 화면 문구 안정·주의·위험)                                     |
 | 가입 신청 (CompanyStatus)          | `PENDING` · `APPROVED` · `REJECTED`                                                                                   |
-| 경보 단계                          | 백엔드가 한글 라벨(`정상` · `관심` · `주의` · `경보`)로 보냄                                                          |
+| 경보 단계                          | 백엔드가 한글 라벨(`안정` · `주의` · `위험`)로 보냄. 주의 40점 · 위험 70점 이상                                       |
 
 기업 한도(`/api/funds`의 `limitApplication.status`: `NONE` · `REVIEWING` · `APPROVED` · `REAPPLYING`)는 프론트 시연용 개념이라 아직 백엔드에 같은 API가 없습니다.
 

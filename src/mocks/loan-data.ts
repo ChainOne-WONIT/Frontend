@@ -32,7 +32,7 @@ export const DONE_BEFORE = 0;
  * 이 화면에서 새로 등록한 이벤트만 신호(이벤트 +점수 또는 즉시 경보)로 더해집니다. */
 export const events: RiskEvent[] = [];
 
-export const STAGE_ORDER: AlertStage[] = ['정상', '관심', '주의', '경보'];
+export const STAGE_ORDER: AlertStage[] = ['안정', '주의', '위험'];
 
 /** 여신 대시보드·공통 집계에 쓰는 숫자 */
 export function loanCounts() {
@@ -46,7 +46,7 @@ export function loanCounts() {
   };
 }
 
-/** 신호 점수와 경보 단계를 운영 설정값으로 계산합니다. 정상 단계인 기업은 빠집니다. */
+/** 신호 점수와 위험 단계를 운영 설정값으로 계산합니다. 안정 단계인 기업은 빠집니다. */
 export function computeAlerts(): RiskAlert[] {
   const w = settings.weights;
   const st = settings.stages;
@@ -60,17 +60,15 @@ export function computeAlerts(): RiskAlert[] {
       }));
       const score = signals.reduce((s, x) => s + x.points, 0);
       const stage: AlertStage = a.immediate
-        ? '경보'
-        : score >= st.alert
-          ? '경보'
+        ? '위험'
+        : score >= st.danger
+          ? '위험'
           : score >= st.caution
             ? '주의'
-            : score >= st.watch
-              ? '관심'
-              : '정상';
+            : '안정';
       return { ...a, signals, score, stage };
     })
-    .filter((a) => a.stage !== '정상')
+    .filter((a) => a.stage !== '안정')
     .sort(
       (x, y) => STAGE_ORDER.indexOf(y.stage) - STAGE_ORDER.indexOf(x.stage) || y.score - x.score,
     );

@@ -18,10 +18,9 @@ export const LOAN_STATUS_TONE: Record<LoanStatus, TTone> = {
 };
 
 export const STAGE_TONE: Record<AlertStage, TTone> = {
-  정상: 'ok',
-  관심: 'warn',
-  주의: 'bad',
-  경보: 'bad',
+  안정: 'ok',
+  주의: 'warn',
+  위험: 'bad',
 };
 
 /** 2_130_000_000 → '21.3' (억원) */

@@ -102,7 +102,7 @@ function DetailView({ id, reason }: { id: string; reason: LoanViewReason }) {
                 },
                 {
                   label: '단계 기준',
-                  value: `관심 ${a.stages.watch} / 주의 ${a.stages.caution} / 경보 ${a.stages.alert}`,
+                  value: `주의 ${a.stages.caution} / 위험 ${a.stages.danger}`,
                 },
               ],
             ]}
@@ -230,7 +230,7 @@ function DetailView({ id, reason }: { id: string; reason: LoanViewReason }) {
             </tbody>
           </table>
           <p className="tt-note">
-            ※ 위험도 계산식의 계수는 설계값입니다. 관찰 등급은 같은 충격에도 더 높게 잡습니다.
+            ※ 위험도 계산식의 계수는 설계값입니다. 주의 등급은 같은 충격에도 더 높게 잡습니다.
           </p>
 
           {msg && (
