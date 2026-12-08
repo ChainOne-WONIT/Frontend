@@ -821,13 +821,20 @@ export interface LoanDetail extends LoanRow {
   decidedAt?: string;
 }
 
-export type RiskSignalKind = 'payDelay' | 'repayDelay' | 'orderDrop' | 'deliveryDelay' | 'event';
+export type RiskSignalKind =
+  | 'payDelay'
+  | 'repayDelay'
+  | 'orderDrop'
+  | 'deliveryDelay'
+  | 'event'
+  /** AI 위험 평가 점수 (points = 평가 점수) */
+  | 'aiScore';
 
 export interface RiskSignal {
   kind: RiskSignalKind;
   label: string;
   detail: string;
-  /** 운영 설정의 경보 가중치 */
+  /** 운영 설정의 경보 가중치. aiScore는 AI 위험 평가 점수 */
   points: number;
 }
 
