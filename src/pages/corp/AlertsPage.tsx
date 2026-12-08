@@ -61,7 +61,7 @@ export function AlertsPage({ view }: { view: AlertsView }) {
   return (
     <>
       <PageHead title={VIEW_HEAD[view].title} sub={VIEW_HEAD[view].sub} />
-      <div className="grid-4">
+      <div className="grid-3">
         {STAGES.map(([s, d, k]) => (
           <div key={s} className={`stage stage--${k}`}>
             <b>{s}</b>
