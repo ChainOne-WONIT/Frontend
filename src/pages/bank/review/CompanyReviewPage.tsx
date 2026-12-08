@@ -132,7 +132,6 @@ export function CompanyReviewPage() {
                 <th>업력</th>
                 <th>매출(억)</th>
                 <th>부채비율</th>
-                <th>예측부실확률</th>
                 {FLAGS.map(([k, l]) => (
                   <th key={k}>{l}</th>
                 ))}
@@ -142,7 +141,7 @@ export function CompanyReviewPage() {
             <tbody>
               {list.length === 0 && (
                 <tr className="tt-empty">
-                  <td colSpan={11}>조건에 맞는 기업이 없습니다.</td>
+                  <td colSpan={10}>조건에 맞는 기업이 없습니다.</td>
                 </tr>
               )}
               {list.map((c, i) => (
@@ -155,7 +154,6 @@ export function CompanyReviewPage() {
                   <td className="r">{c.years}년</td>
                   <td className="r">{Math.round(c.revenue / 1e8).toLocaleString()}</td>
                   <td className="r">{c.debtRatio}%</td>
-                  <td className="r">{c.pd}%</td>
                   {FLAGS.map(([k]) => (
                     <td key={k} className="c">
                       {c[k] ? <TTag tone="bad">있음</TTag> : <span className="tt-muted">없음</span>}
@@ -206,22 +204,13 @@ export function CompanyReviewPage() {
                 fkey: 'F9',
                 onClick: () =>
                   downloadCsv('기업심사정보.csv', [
-                    [
-                      '기업명',
-                      '등급',
-                      '업력',
-                      '매출(억)',
-                      '부채비율',
-                      '예측부실확률',
-                      ...FLAGS.map(([, l]) => l),
-                    ],
+                    ['기업명', '등급', '업력', '매출(억)', '부채비율', ...FLAGS.map(([, l]) => l)],
                     ...list.map((c) => [
                       c.name,
                       gradeText(c.grade),
                       c.years,
                       Math.round(c.revenue / 1e8),
                       `${c.debtRatio}%`,
-                      `${c.pd}%`,
                       ...FLAGS.map(([k]) => (c[k] ? '있음' : '없음')),
                     ]),
                   ]),
@@ -345,12 +334,8 @@ function EditWindow({
             [
               { label: '기업명', value: c.name, strong: true },
               {
-                label: '등급 · 부실확률',
-                value: (
-                  <>
-                    <TTag tone={gradeTone(c.grade)}>{gradeText(c.grade)}</TTag> {c.pd}%
-                  </>
-                ),
+                label: '등급',
+                value: <TTag tone={gradeTone(c.grade)}>{gradeText(c.grade)}</TTag>,
               },
             ],
           ]}
