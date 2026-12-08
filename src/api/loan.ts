@@ -183,7 +183,7 @@ function toLoanDetail(d: LoanDetailDto): LoanDetail {
     orderStatus: d.order.orderStatus,
     chainPath: row?.counterpartyName ? [row.counterpartyName, d.companyName] : [d.companyName],
     limit: { amount: num(d.creditLimit.approvedAmount), used: num(d.creditLimit.usedAmount) },
-    grade: d.gradeStatus ?? 'STABLE',
+    grade: d.gradeStatus,
     alertStage: alertStages.get(d.companyName) ?? '안정',
     account: d.account
       ? [d.account.bankCode, d.account.accountCode].filter(Boolean).join(' ')
@@ -271,7 +271,7 @@ function toRiskAlert(a: RiskAlertDto): RiskAlert {
       distance: p.distance,
       dependency: p.dependency,
       exposure: num(p.exposure),
-      grade: p.grade ?? 'STABLE',
+      grade: p.grade,
       risk: p.risk,
     })),
   };

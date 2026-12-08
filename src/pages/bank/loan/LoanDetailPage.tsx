@@ -12,12 +12,11 @@ import {
   TTag,
   TTitle,
   TWarn,
-  type TTone,
 } from '../../../components/terminal';
 import { flowLabel, LOAN_VIEW_REASONS, won } from '../../../lib/format';
 import { useAsync } from '../../../lib/useAsync';
-import { GRADE_TONE } from '../review/review-format';
-import { GRADE_LABEL } from '../../../lib/status';
+import { gradeTone } from '../review/review-format';
+import { gradeText } from '../../../lib/status';
 import { LOAN_STATUS_LABEL, LOAN_STATUS_TONE, STAGE_TONE } from './loan-format';
 
 const LIST = '/bank/loan/loans';
@@ -144,7 +143,7 @@ function DetailView({ id, reason }: { id: string; reason: LoanViewReason }) {
                       label: '등급 · 경보',
                       value: (
                         <>
-                          <TTag tone={GRADE_TONE[d.grade] as TTone}>{GRADE_LABEL[d.grade]}</TTag>
+                          <TTag tone={gradeTone(d.grade)}>{gradeText(d.grade)}</TTag>
                           <TTag tone={STAGE_TONE[d.alertStage]}>{d.alertStage}</TTag>
                         </>
                       ),

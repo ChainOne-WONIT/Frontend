@@ -26,6 +26,10 @@ export const GRADE_TONE: Record<GradeStatus, PillTone> = {
   EXCLUDED: 'bad',
 };
 
+/** 등급 색. 평가 전(null)이면 회색 */
+export const gradeTone = (grade: GradeStatus | null): TTone =>
+  grade ? (GRADE_TONE[grade] as TTone) : 'gray';
+
 /** 심사 구분: 처음 신청한 기업은 신규 심사, 한도를 재신청한 기업은 재심사 */
 export const REVIEW_KIND_LABEL: Record<ReviewKind, string> = { NEW: '신규 심사', RE: '재심사' };
 export const REVIEW_KIND_TONE: Record<ReviewKind, TTone> = { NEW: 'blue', RE: 'violet' };
