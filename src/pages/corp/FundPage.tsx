@@ -25,10 +25,22 @@ const GRADE_TONE: Record<GradeStatus, PillTone> = {
   EXCLUDED: 'bad',
 };
 
-/** 신용위험 평가 카드: 게이지, 등급, 판정 근거 */
+/** 신용위험 평가 카드: 제목 줄에 열람 범위 안내, 작은 게이지, 등급, 판정 근거 */
 function RiskCard({ grade }: { grade: NonNullable<FundOverview['grade']> }) {
   return (
-    <Card title="신용위험 평가" className="risk-card">
+    <Card
+      title="신용위험 평가"
+      className="risk-card"
+      right={
+        <span
+          className="risk__scope"
+          title="등급은 본인과 은행만 봅니다. 거래처에는 보이지 않습니다."
+        >
+          <Icon name="info" size={15} />
+          본인·은행만 봅니다
+        </span>
+      }
+    >
       <RiskGauge score={grade.score} />
       <div className="risk__summary">
         <Pill tone={GRADE_TONE[grade.label]}>{CORP_GRADE_LABEL[grade.label]}</Pill>
@@ -41,9 +53,6 @@ function RiskCard({ grade }: { grade: NonNullable<FundOverview['grade']> }) {
           </li>
         ))}
       </ul>
-      <div style={{ marginTop: 14 }}>
-        <Note>등급은 본인과 은행만 봅니다. 거래처에는 보이지 않습니다.</Note>
-      </div>
     </Card>
   );
 }
@@ -51,12 +60,9 @@ function RiskCard({ grade }: { grade: NonNullable<FundOverview['grade']> }) {
 /** 심사 완료 뒤 기업 한도: 신용위험 점수가 낮을수록 지원 가능 한도가 많아집니다. 옆에 한도 재신청 버튼 */
 function ApprovedLimitCard({
   application,
-  loans,
   onChanged,
 }: {
   application: CorpLimitApplication;
-  /** 회색 박스 안에 보여 줄 대출 현황 */
-  loans: ReactNode;
   onChanged: () => void;
 }) {
   const [sending, setSending] = useState(false);
@@ -132,18 +138,6 @@ function ApprovedLimitCard({
           <span className="muted">남은 한도</span>{' '}
           <b style={{ color: 'var(--blue)' }}>{won(left)}</b>
         </span>
-      </div>
-
-      <div
-        style={{
-          marginTop: 20,
-          padding: '14px 16px',
-          borderRadius: 12,
-          background: '#f4f7fb',
-          lineHeight: 1.7,
-        }}
-      >
-        {loans}
       </div>
 
       {application.basis && (
@@ -222,7 +216,7 @@ function DemoReviewPanel({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** 기업 한도: 신청 전에는 큰 신청 버튼, 신청 뒤에는 심사 중 안내, 심사 완료·재신청 중에는 한도와 신용위험 평가 */
+/** 기업 한도: 신청 전에는 큰 신청 버튼, 신청 뒤에는 심사 중 안내, 심사 완료·재신청 중에는 한도·신용위험 평가와 그 아래 대출 현황 */
 function LimitApplyPanel({
   application,
   grade,
@@ -264,9 +258,11 @@ function LimitApplyPanel({
     return (
       <>
         <div className="grid-side">
-          <ApprovedLimitCard application={application} loans={loans} onChanged={onChanged} />
+          <ApprovedLimitCard application={application} onChanged={onChanged} />
           {grade && <RiskCard grade={grade} />}
         </div>
+        {/* 대출 현황은 두 카드 아래 전체 폭으로 펼칩니다 */}
+        <div style={{ marginTop: 20 }}>{loans}</div>
         {USE_MOCK && application.status === 'REAPPLYING' && <DemoReviewPanel onDone={onChanged} />}
       </>
     );
@@ -483,44 +479,36 @@ export function FundPage({ view }: { view: FundView }) {
 
 type Loan = FundOverview['loans'][number];
 
-/** 대출 현황: 기업 한도 카드의 회색 박스 안에 들어갑니다. 행을 누르면 근거 발주로 갑니다. */
+/** 대출 현황: 기업 한도·신용위험 평가 카드 아래 전체 폭 카드. 행을 누르면 근거 발주로 갑니다. */
 function LoansTable({ loans, onIncrease }: { loans: Loan[]; onIncrease: (id: string) => void }) {
   const navigate = useNavigate();
   // 상환 완료를 뺀, 지금 진행 중인 대출 (합계는 현재 대출 금액 기준)
   const active = loans.filter((l) => l.status !== 'REPAID');
   return (
-    <>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
-          marginBottom: 8,
-        }}
-      >
-        <div style={{ fontWeight: 700 }}>대출 현황</div>
-        <span className="muted" style={{ fontSize: 14 }}>
+    <Card
+      title="대출 현황"
+      right={
+        <span className="muted" style={{ fontSize: 15 }}>
           진행 중인 대출 {active.length}건 · 합계{' '}
-          <b className="num" style={{ color: 'var(--blue)', fontSize: 18, marginLeft: 4 }}>
+          <b className="num" style={{ color: 'var(--blue)', fontSize: 22, marginLeft: 4 }}>
             {won(active.reduce((sum, l) => sum + l.amount, 0))}
           </b>
         </span>
-      </div>
+      }
+    >
       {loans.length === 0 ? (
-        <p className="small muted" style={{ margin: 0 }}>
-          아직 실행된 생산자금 대출이 없습니다.
-        </p>
+        <p className="empty">아직 실행된 생산자금 대출이 없습니다.</p>
       ) : (
         <table className="table">
           <thead>
             <tr>
               <th style={{ width: 100 }}>대출번호</th>
               <th>근거 발주</th>
-              <th style={{ width: 130 }}>대출 가능 금액</th>
-              <th style={{ width: 130 }}>현재 대출 금액</th>
-              <th style={{ width: 110 }}>실행일</th>
-              <th style={{ width: 110 }}>만기 · 상환</th>
-              <th style={{ width: 100 }}>상태</th>
+              <th style={{ width: 140 }}>대출 가능 금액</th>
+              <th style={{ width: 140 }}>현재 대출 금액</th>
+              <th style={{ width: 120 }}>실행일</th>
+              <th style={{ width: 120 }}>만기 · 상환</th>
+              <th style={{ width: 110 }}>상태</th>
             </tr>
           </thead>
           <tbody>
@@ -569,6 +557,6 @@ function LoansTable({ loans, onIncrease }: { loans: Loan[]; onIncrease: (id: str
           </tbody>
         </table>
       )}
-    </>
+    </Card>
   );
 }
