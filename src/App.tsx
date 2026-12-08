@@ -68,7 +68,8 @@ export default function App() {
         <Route path="orders/new" element={<OrderNewPage />} />
         <Route path="orders/:id" element={<OrderDetailPage />} />
         <Route path="fund" element={<FundPage view="apply" />} />
-        <Route path="fund/loans" element={<FundPage view="loans" />} />
+        {/* 대출 현황은 기업 한도 화면 안으로 옮겼습니다. 예전 주소는 그쪽으로 보냅니다. */}
+        <Route path="fund/loans" element={<Navigate to="/corp/fund/limits" replace />} />
         <Route path="fund/limits" element={<FundPage view="limits" />} />
         <Route path="alerts" element={<AlertsPage view="current" />} />
         <Route path="alerts/resolved" element={<AlertsPage view="resolved" />} />

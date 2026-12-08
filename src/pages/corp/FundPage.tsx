@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { USE_MOCK } from '../../api/client';
 import {
@@ -25,16 +25,13 @@ const GRADE_TONE: Record<GradeStatus, PillTone> = {
   EXCLUDED: 'bad',
 };
 
-/** 신용위험 평가 카드: 게이지, 등급, 추정 부실확률, 판정 근거 */
+/** 신용위험 평가 카드: 게이지, 등급, 판정 근거 */
 function RiskCard({ grade }: { grade: NonNullable<FundOverview['grade']> }) {
   return (
     <Card title="신용위험 평가" className="risk-card">
       <RiskGauge score={grade.score} />
       <div className="risk__summary">
         <Pill tone={GRADE_TONE[grade.label]}>{CORP_GRADE_LABEL[grade.label]}</Pill>
-        <span>
-          추정 부실확률 <b>{grade.pd}%</b>
-        </span>
       </div>
       <ul className="risk__reasons">
         {grade.reasons.map((r) => (
@@ -54,15 +51,17 @@ function RiskCard({ grade }: { grade: NonNullable<FundOverview['grade']> }) {
 /** 심사 완료 뒤 기업 한도: 신용위험 점수가 낮을수록 지원 가능 한도가 많아집니다. 옆에 한도 재신청 버튼 */
 function ApprovedLimitCard({
   application,
+  loans,
   onChanged,
 }: {
   application: CorpLimitApplication;
+  /** 회색 박스 안에 보여 줄 대출 현황 */
+  loans: ReactNode;
   onChanged: () => void;
 }) {
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState('');
   const approved = application.approvedAmount ?? 0;
-  const score = application.approvedScore ?? 0;
   const pct = Math.round((approved / (application.maxAmount || 1)) * 100);
   const reapplying = application.status === 'REAPPLYING';
   // 사용 중인 한도와 남은 한도 (재신청으로 한도가 줄어 사용액이 넘치면 남은 한도는 0)
@@ -144,14 +143,7 @@ function ApprovedLimitCard({
           lineHeight: 1.7,
         }}
       >
-        <div style={{ fontWeight: 700 }}>지원 가능 한도 산정</div>
-        <div className="num">
-          최대 {won(application.maxAmount)} × (100 − 신용위험 점수 <b>{score}</b>)% ={' '}
-          <b style={{ color: 'var(--blue)' }}>{won(approved)}</b>
-        </div>
-        <div className="small muted">
-          신용위험 점수가 낮을수록 지원 가능 한도가 많아집니다. (천만 원 단위 반올림)
-        </div>
+        {loans}
       </div>
 
       {application.basis && (
@@ -234,10 +226,12 @@ function DemoReviewPanel({ onDone }: { onDone: () => void }) {
 function LimitApplyPanel({
   application,
   grade,
+  loans,
   onChanged,
 }: {
   application: CorpLimitApplication;
   grade: FundOverview['grade'];
+  loans: ReactNode;
   onChanged: () => void;
 }) {
   const [sending, setSending] = useState(false);
@@ -270,7 +264,7 @@ function LimitApplyPanel({
     return (
       <>
         <div className="grid-side">
-          <ApprovedLimitCard application={application} onChanged={onChanged} />
+          <ApprovedLimitCard application={application} loans={loans} onChanged={onChanged} />
           {grade && <RiskCard grade={grade} />}
         </div>
         {USE_MOCK && application.status === 'REAPPLYING' && <DemoReviewPanel onDone={onChanged} />}
@@ -324,21 +318,20 @@ function LimitApplyPanel({
   );
 }
 
-export type FundView = 'apply' | 'loans' | 'limits';
+export type FundView = 'apply' | 'limits';
 
 const VIEW_HEAD: Record<FundView, { title: string; sub: string }> = {
   apply: {
     title: '생산자금 신청',
     sub: '수락된 발주를 근거로, 기업 한도 잔액 안에서 발주금액의 80%까지 빌릴 수 있습니다.',
   },
-  loans: { title: '대출 현황', sub: '실행된 생산자금 대출과 만기·상환 상태를 확인합니다.' },
   limits: {
     title: '기업 한도 신청',
     sub: '기업 한도를 신청하면 우리은행 심사를 거쳐 한도가 정해집니다.',
   },
 };
 
-/** 생산자금: 상단 메뉴의 하위 메뉴마다 한 화면 (신청 · 대출 현황 · 한도와 신용위험 평가) */
+/** 생산자금: 상단 메뉴의 하위 메뉴마다 한 화면 (신청 · 한도와 대출 현황·신용위험 평가) */
 export function FundPage({ view }: { view: FundView }) {
   const navigate = useNavigate();
   const { data, error, loading, reload } = useAsync(getFund, []);
@@ -360,8 +353,6 @@ export function FundPage({ view }: { view: FundView }) {
 
   const applying = data.applicable.find((a) => a.orderId === busy);
   const increasingLoan = data.loans.find((l) => l.id === increasing);
-  // 상환 완료를 뺀, 지금 진행 중인 대출 (합계는 현재 대출 금액 기준)
-  const activeLoans = data.loans.filter((l) => l.status !== 'REPAID');
   const q = query.trim().replace(/\s/g, '').toLowerCase();
   const shown = q
     ? data.applicable.filter((a) => a.counterpartyName.replace(/\s/g, '').toLowerCase().includes(q))
@@ -392,6 +383,7 @@ export function FundPage({ view }: { view: FundView }) {
         <LimitApplyPanel
           application={data.limitApplication}
           grade={data.grade}
+          loans={<LoansTable loans={data.loans} onIncrease={setIncreasing} />}
           onChanged={reload}
         />
       )}
@@ -469,92 +461,113 @@ export function FundPage({ view }: { view: FundView }) {
         </Card>
       )}
 
-      {view === 'loans' && (
-        <Card
-          title="대출 현황"
-          right={
-            <span className="muted" style={{ fontSize: 15 }}>
-              진행 중인 대출 {activeLoans.length}건 · 합계{' '}
-              <b className="num" style={{ color: 'var(--blue)', fontSize: 22, marginLeft: 4 }}>
-                {won(activeLoans.reduce((sum, l) => sum + l.amount, 0))}
-              </b>
-            </span>
-          }
-        >
-          <table className="table">
-            <thead>
-              <tr>
-                <th style={{ width: 100 }}>대출번호</th>
-                <th>근거 발주</th>
-                <th style={{ width: 140 }}>대출 가능 금액</th>
-                <th style={{ width: 140 }}>현재 대출 금액</th>
-                <th style={{ width: 120 }}>실행일</th>
-                <th style={{ width: 120 }}>만기 · 상환</th>
-                <th style={{ width: 110 }}>상태</th>
+      {increasingLoan && (
+        <LoanApplyModal
+          orderLabel={`${increasingLoan.id} · ${increasingLoan.orderLabel}`}
+          maxAmount={increasingLoan.maxAmount - increasingLoan.amount}
+          increase={{ limit: increasingLoan.maxAmount, current: increasingLoan.amount }}
+          onClose={() => setIncreasing('')}
+          onSubmit={async (amount) => {
+            setMsg('');
+            const o = await increaseLoan(increasingLoan.id, amount);
+            setMsg(
+              `${increasingLoan.id} 생산자금 ${won(amount)}이 추가 실행되었습니다. 현재 대출 금액 ${won(o.loan?.amount)}`,
+            );
+            reload();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+type Loan = FundOverview['loans'][number];
+
+/** 대출 현황: 기업 한도 카드의 회색 박스 안에 들어갑니다. 행을 누르면 근거 발주로 갑니다. */
+function LoansTable({ loans, onIncrease }: { loans: Loan[]; onIncrease: (id: string) => void }) {
+  const navigate = useNavigate();
+  // 상환 완료를 뺀, 지금 진행 중인 대출 (합계는 현재 대출 금액 기준)
+  const active = loans.filter((l) => l.status !== 'REPAID');
+  return (
+    <>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'baseline',
+          marginBottom: 8,
+        }}
+      >
+        <div style={{ fontWeight: 700 }}>대출 현황</div>
+        <span className="muted" style={{ fontSize: 14 }}>
+          진행 중인 대출 {active.length}건 · 합계{' '}
+          <b className="num" style={{ color: 'var(--blue)', fontSize: 18, marginLeft: 4 }}>
+            {won(active.reduce((sum, l) => sum + l.amount, 0))}
+          </b>
+        </span>
+      </div>
+      {loans.length === 0 ? (
+        <p className="small muted" style={{ margin: 0 }}>
+          아직 실행된 생산자금 대출이 없습니다.
+        </p>
+      ) : (
+        <table className="table">
+          <thead>
+            <tr>
+              <th style={{ width: 100 }}>대출번호</th>
+              <th>근거 발주</th>
+              <th style={{ width: 130 }}>대출 가능 금액</th>
+              <th style={{ width: 130 }}>현재 대출 금액</th>
+              <th style={{ width: 110 }}>실행일</th>
+              <th style={{ width: 110 }}>만기 · 상환</th>
+              <th style={{ width: 100 }}>상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loans.map((l) => (
+              <tr
+                key={l.id}
+                className="is-link"
+                onClick={() => navigate(`/corp/orders/${l.orderId}`)}
+              >
+                <td>
+                  <b>{l.id}</b>
+                </td>
+                <td>{l.orderLabel}</td>
+                <td className="num">{won(l.maxAmount)}</td>
+                <td className="num">
+                  <b>{won(l.amount)}</b>
+                </td>
+                <td className="num">{l.executedAt}</td>
+                <td className="num">{l.status === 'REPAID' ? l.repaidAt : l.dueDate}</td>
+                <td>
+                  {l.status === 'REPAID' ? (
+                    <Pill tone="ok">상환 완료</Pill>
+                  ) : l.status === 'REQUESTED' ? (
+                    <Pill tone="default">승인 대기</Pill>
+                  ) : l.status === 'HOLD' ? (
+                    <Pill tone="warn">보류</Pill>
+                  ) : l.canIncrease ? (
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onIncrease(l.id);
+                      }}
+                    >
+                      추가 실행
+                    </button>
+                  ) : l.amount >= l.maxAmount ? (
+                    <Pill tone="default">실행 완료</Pill>
+                  ) : (
+                    <Pill tone="default">실행</Pill>
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {data.loans.map((l) => (
-                <tr
-                  key={l.id}
-                  className="is-link"
-                  onClick={() => navigate(`/corp/orders/${l.orderId}`)}
-                >
-                  <td>
-                    <b>{l.id}</b>
-                  </td>
-                  <td>{l.orderLabel}</td>
-                  <td className="num">{won(l.maxAmount)}</td>
-                  <td className="num">
-                    <b>{won(l.amount)}</b>
-                  </td>
-                  <td className="num">{l.executedAt}</td>
-                  <td className="num">{l.status === 'REPAID' ? l.repaidAt : l.dueDate}</td>
-                  <td>
-                    {l.status === 'REPAID' ? (
-                      <Pill tone="ok">상환 완료</Pill>
-                    ) : l.status === 'REQUESTED' ? (
-                      <Pill tone="default">승인 대기</Pill>
-                    ) : l.status === 'HOLD' ? (
-                      <Pill tone="warn">보류</Pill>
-                    ) : l.canIncrease ? (
-                      <button
-                        type="button"
-                        className="btn btn--primary btn--sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setIncreasing(l.id);
-                        }}
-                      >
-                        추가 실행
-                      </button>
-                    ) : l.amount >= l.maxAmount ? (
-                      <Pill tone="default">실행 완료</Pill>
-                    ) : (
-                      <Pill tone="default">실행</Pill>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {increasingLoan && (
-            <LoanApplyModal
-              orderLabel={`${increasingLoan.id} · ${increasingLoan.orderLabel}`}
-              maxAmount={increasingLoan.maxAmount - increasingLoan.amount}
-              increase={{ limit: increasingLoan.maxAmount, current: increasingLoan.amount }}
-              onClose={() => setIncreasing('')}
-              onSubmit={async (amount) => {
-                setMsg('');
-                const o = await increaseLoan(increasingLoan.id, amount);
-                setMsg(
-                  `${increasingLoan.id} 생산자금 ${won(amount)}이 추가 실행되었습니다. 현재 대출 금액 ${won(o.loan?.amount)}`,
-                );
-                reload();
-              }}
-            />
-          )}
-        </Card>
+            ))}
+          </tbody>
+        </table>
       )}
     </>
   );
