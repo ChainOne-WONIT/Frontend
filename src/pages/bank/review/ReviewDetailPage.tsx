@@ -49,7 +49,7 @@ const CHECK_SOURCE: Record<string, string> = {
   '수락된 발주': '발주 상태',
 };
 const RISK_TONE: Record<GradeStatus, TTone> = { STABLE: 'ok', WATCH: 'warn', EXCLUDED: 'bad' };
-/** 신용위험 점수 구간: 0~39 안정(초록) · 40~69 관심(주황) · 70~100 주의(빨강) */
+/** 신용위험 점수 구간: 0~39 안정(초록) · 40~69 주의(주황) · 70~100 위험(빨강) */
 const SCORE_BANDS = [
   { from: 0, to: 40, color: '#5cb85c' },
   { from: 40, to: 70, color: '#e8a33d' },
@@ -100,8 +100,8 @@ function ScoreBar({ score }: { score: number }) {
       </div>
       <div className="tt-muted" style={{ display: 'flex', justifyContent: 'space-between' }}>
         <span>0 안정</span>
-        <span>40 관심</span>
-        <span>70 주의</span>
+        <span>40 주의</span>
+        <span>70 위험</span>
         <span>100</span>
       </div>
     </div>
@@ -314,7 +314,7 @@ function DetailView({ id, reason }: { id: string; reason: ViewReason }) {
             <div>
               <TSection
                 title="② 신용위험 평가 (모델)"
-                right="0~39 안정 · 40~69 관심 · 70~100 주의"
+                right="0~39 안정 · 40~69 주의 · 70~100 위험"
               />
               <TKV
                 labelWidth={100}

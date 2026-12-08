@@ -58,11 +58,11 @@ export function RiskAlertsPage() {
                   tone: 'bad',
                 },
                 {
-                  label: '주의 이상',
-                  value: `${data.stats.cautionOrAbove}곳`,
+                  label: '위험',
+                  value: `${data.stats.danger}곳`,
                   right: true,
                   strong: true,
-                  tone: 'warn',
+                  tone: 'bad',
                 },
                 {
                   label: '이번 주 새 신호',
@@ -92,21 +92,15 @@ export function RiskAlertsPage() {
             <tbody>
               <tr>
                 <td className="c">
-                  <TTag tone="warn">관심</TTag>
-                </td>
-                <td>{data.stages.watch}점 이상</td>
-              </tr>
-              <tr>
-                <td className="c">
-                  <TTag tone="bad">주의</TTag>
+                  <TTag tone="warn">주의</TTag>
                 </td>
                 <td>{data.stages.caution}점 이상</td>
               </tr>
               <tr>
                 <td className="c">
-                  <TTag tone="bad">경보</TTag>
+                  <TTag tone="bad">위험</TTag>
                 </td>
-                <td>{data.stages.alert}점 이상</td>
+                <td>{data.stages.danger}점 이상</td>
               </tr>
               <tr>
                 <td className="c">
@@ -134,10 +128,9 @@ export function RiskAlertsPage() {
                 value={draft.stage}
                 onChange={(e) => setDraft({ ...draft, stage: e.target.value as '' | AlertStage })}
               >
-                <option value="">관심 이상 전체</option>
-                <option value="관심">관심</option>
+                <option value="">주의 이상 전체</option>
                 <option value="주의">주의</option>
-                <option value="경보">경보</option>
+                <option value="위험">위험</option>
               </select>
             </TField>
             <TField label="기업명">

@@ -78,7 +78,7 @@ export function OpsDashboardPage() {
                   strong: true,
                 },
                 {
-                  label: '경보 기업 (관심 이상)',
+                  label: '경보 기업 (주의 이상)',
                   value: `${data.counts.alertCompanies}곳`,
                   right: true,
                   strong: true,

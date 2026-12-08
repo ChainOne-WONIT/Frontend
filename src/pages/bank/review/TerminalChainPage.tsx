@@ -22,10 +22,9 @@ import './terminal-chain.css';
 
 type Tier = NonNullable<ChainQuery['tier']>;
 const STAGE_CLASS: Record<AlertStage, string> = {
-  정상: 'ok',
-  관심: 'watch',
-  주의: 'caution',
-  경보: 'alert',
+  안정: 'ok',
+  주의: 'watch',
+  위험: 'alert',
 };
 const eok = (n: number) => (n / 1e8).toFixed(1);
 const orderTone = (s: Parameters<typeof flowLabel>[0]): TTone => {
@@ -336,7 +335,7 @@ export function TerminalChainPage({ view = 'both' }: { view?: ChainPageView }) {
                 right={
                   focus
                     ? `노란 칸 = 검색한 기업 (${focus}) · 테두리 색 = 경보 단계`
-                    : '테두리 색 = 경보 단계 (정상 초록 · 관심 주황 · 주의 빨강)'
+                    : '테두리 색 = 위험 단계 (안정 초록 · 주의 주황 · 위험 빨강)'
                 }
               />
               <div className={`tc-grid${loading ? ' is-loading' : ''}`}>

@@ -5,19 +5,15 @@ import type { GradeStatus, LimitStatus } from '../api/types';
  * API는 백엔드와 같은 영문 코드를 주고받고, 화면에는 여기 문구를 보여 줍니다.
  */
 
-/** 신용 등급: 은행 화면 문구 */
+/** 신용 등급 문구. 위험 단계(AlertStage)와 같은 이름을 씁니다: 안정 0~39 · 주의 40~69 · 위험 70~100 */
 export const GRADE_LABEL: Record<GradeStatus, string> = {
   STABLE: '안정',
-  WATCH: '관찰',
-  EXCLUDED: '제외',
+  WATCH: '주의',
+  EXCLUDED: '위험',
 };
 
-/** 신용 등급: 기업 화면 문구 (기업에게는 '제외' 대신 '주의'로 보여 줍니다) */
-export const CORP_GRADE_LABEL: Record<GradeStatus, string> = {
-  STABLE: '안정',
-  WATCH: '관심',
-  EXCLUDED: '주의',
-};
+/** 신용 등급: 기업 화면 문구 (은행 화면과 같습니다) */
+export const CORP_GRADE_LABEL: Record<GradeStatus, string> = GRADE_LABEL;
 
 /** 은행이 심사하고 있는 한도 신청 (신보로 보내기 전): 심사 대기 + 심사 중 */
 export const isBankReview = (s: LimitStatus) => s === 'SUBMITTED' || s === 'REVIEWING';

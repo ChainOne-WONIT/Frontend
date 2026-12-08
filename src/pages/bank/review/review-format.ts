@@ -44,10 +44,9 @@ export const pendingTone = (a: PendingLike): TTone =>
 
 /** 기업의 현재 위험 단계 표시 색 */
 export const STAGE_TONE: Record<AlertStage, TTone> = {
-  정상: 'ok',
-  관심: 'blue',
+  안정: 'ok',
   주의: 'warn',
-  경보: 'bad',
+  위험: 'bad',
 };
 
 /** 심사 대기 표의 등급 칸: 신규 심사처럼 등급이 없으면 "없음" */
@@ -55,10 +54,9 @@ export const stageText = (stage: AlertStage | null) => stage ?? '없음';
 export const stageTone = (stage: AlertStage | null): TTone => (stage ? STAGE_TONE[stage] : 'gray');
 
 export const STAGE_KEY: Record<AlertStage, string> = {
-  정상: 'ok',
-  관심: 'watch',
-  주의: 'caution',
-  경보: 'alert',
+  안정: 'ok',
+  주의: 'watch',
+  위험: 'alert',
 };
 
 /** 164_000_000_000 → '1,640억' */

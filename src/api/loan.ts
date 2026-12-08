@@ -184,7 +184,7 @@ function toLoanDetail(d: LoanDetailDto): LoanDetail {
     chainPath: row?.counterpartyName ? [row.counterpartyName, d.companyName] : [d.companyName],
     limit: { amount: num(d.creditLimit.approvedAmount), used: num(d.creditLimit.usedAmount) },
     grade: d.gradeStatus ?? 'STABLE',
-    alertStage: alertStages.get(d.companyName) ?? '정상',
+    alertStage: alertStages.get(d.companyName) ?? '안정',
     account: d.account
       ? [d.account.bankCode, d.account.accountCode].filter(Boolean).join(' ')
       : '-',

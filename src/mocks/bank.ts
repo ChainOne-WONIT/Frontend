@@ -124,7 +124,7 @@ function withRisk(list: Omit<ReviewApplication, 'riskStage'>[]): ReviewApplicati
     riskStage:
       a.reviewKind === 'NEW'
         ? null
-        : (alerts.find((al) => al.companyName === a.companyName)?.stage ?? '정상'),
+        : (alerts.find((al) => al.companyName === a.companyName)?.stage ?? '안정'),
   }));
 }
 
@@ -512,7 +512,7 @@ function workMessages(role: BankRole): BankMessage[] {
         id: `alert-${a.id}`,
         at: a.actions[0]?.at ?? AS_OF,
         tag: `리스크 ${a.stage}`,
-        urgent: a.stage !== '관심',
+        urgent: a.stage === '위험',
         title: a.companyName,
         detail: `${a.score}점 · ${a.signals.map((s) => s.label).join(', ')}`,
         to: `/bank/loan/alerts/${a.id}`,
