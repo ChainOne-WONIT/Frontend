@@ -30,7 +30,7 @@ import {
   STAGE_KEY,
 } from './review-format';
 import './terminal-chain.css';
-import { CORP_GRADE_LABEL, isBankReview } from '../../../lib/status';
+import { CORP_GRADE_LABEL, isBankReview, UNRATED_LABEL } from '../../../lib/status';
 
 const LIST = '/bank/review/applications';
 const RS_TONE: Record<ReviewStatus, TTone> = {
@@ -322,26 +322,29 @@ function DetailView({ id, reason }: { id: string; reason: ViewReason }) {
                   [
                     {
                       label: '신용위험 점수',
-                      value: (
-                        <>
-                          <b
-                            className={`tt-c--${RISK_TONE[d.grade.riskLabel]}`}
-                            style={{ fontSize: 16 }}
-                          >
-                            {d.grade.score}
-                          </b>{' '}
-                          / 100{' '}
-                          <TTag tone={RISK_TONE[d.grade.riskLabel]}>
-                            {CORP_GRADE_LABEL[d.grade.riskLabel]}
-                          </TTag>
-                        </>
-                      ),
+                      value:
+                        d.grade.score == null || !d.grade.riskLabel ? (
+                          <TTag tone="gray">{UNRATED_LABEL}</TTag>
+                        ) : (
+                          <>
+                            <b
+                              className={`tt-c--${RISK_TONE[d.grade.riskLabel]}`}
+                              style={{ fontSize: 16 }}
+                            >
+                              {d.grade.score}
+                            </b>{' '}
+                            / 100{' '}
+                            <TTag tone={RISK_TONE[d.grade.riskLabel]}>
+                              {CORP_GRADE_LABEL[d.grade.riskLabel]}
+                            </TTag>
+                          </>
+                        ),
                     },
                     { label: '추정 부실확률', value: `${d.pd}%`, strong: true },
                   ],
                 ]}
               />
-              <ScoreBar score={d.grade.score} />
+              {d.grade.score != null && <ScoreBar score={d.grade.score} />}
               <table className="tt-table">
                 <thead>
                   <tr>
@@ -482,7 +485,10 @@ function DetailView({ id, reason }: { id: string; reason: ViewReason }) {
                     [
                       {
                         label: '신용위험 평가',
-                        value: `${d.grade.score}점 · ${CORP_GRADE_LABEL[d.grade.riskLabel]} · 추정 부실확률 ${d.pd}%`,
+                        value:
+                          d.grade.score == null || !d.grade.riskLabel
+                            ? `${UNRATED_LABEL} · 추정 부실확률 ${d.pd}%`
+                            : `${d.grade.score}점 · ${CORP_GRADE_LABEL[d.grade.riskLabel]} · 추정 부실확률 ${d.pd}%`,
                       },
                     ],
                   ]}

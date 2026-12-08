@@ -11,12 +11,11 @@ import {
   TSection,
   TTag,
   TTitle,
-  type TTone,
 } from '../../../components/terminal';
 import { LOAN_VIEW_REASONS, won } from '../../../lib/format';
 import { useAsync } from '../../../lib/useAsync';
-import { GRADE_TONE } from '../review/review-format';
-import { GRADE_LABEL } from '../../../lib/status';
+import { gradeTone } from '../review/review-format';
+import { gradeText } from '../../../lib/status';
 import { STAGE_TONE } from './loan-format';
 import './loan.css';
 
@@ -212,7 +211,7 @@ function DetailView({ id, reason }: { id: string; reason: LoanViewReason }) {
                   <td className="r">{p.dependency}%</td>
                   <td className="r">{won(p.exposure)}</td>
                   <td className="c">
-                    <TTag tone={GRADE_TONE[p.grade] as TTone}>{GRADE_LABEL[p.grade]}</TTag>
+                    <TTag tone={gradeTone(p.grade)}>{gradeText(p.grade)}</TTag>
                   </td>
                   <td>
                     <span className="ln-riskbar">

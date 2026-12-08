@@ -338,7 +338,8 @@ export async function getReviewDetail(id: string, reason: ViewReason): Promise<R
     reasonCode: VIEW_REASON_CODE[reason],
   });
   const g = d.grade;
-  const gradeLabel: GradeStatus = g?.gradeStatus ?? 'STABLE';
+  // 등급·점수가 없으면(AI 위험평가 전) 미평가로 두고, 안정·0점으로 채우지 않습니다.
+  const gradeLabel: GradeStatus | null = g?.gradeStatus ?? null;
   const pd = num(g?.defaultProbability);
   return {
     id: String(d.limitApplicationId),
@@ -363,7 +364,7 @@ export async function getReviewDetail(id: string, reason: ViewReason): Promise<R
       factors: (g?.factors ?? []).map((f) => ({ text: f.text, delta: num(f.delta) })),
       stableBelow: num(g?.stableBelow),
       excludeFrom: num(g?.excludeFrom),
-      score: num(g?.score),
+      score: g?.score == null ? null : num(g.score),
       riskLabel: gradeLabel,
     },
     // 끝난 발주 내역 API가 아직 없습니다.
@@ -456,7 +457,7 @@ function toCompanyReview(c: CreditInfoDto): CompanyReviewInfo {
   return {
     id: String(c.companyId),
     name: c.companyName,
-    grade: c.gradeStatus ?? 'STABLE',
+    grade: c.gradeStatus,
     years: num(c.businessYears),
     revenue: num(c.revenue),
     // 백엔드는 부채비율만 돌려주고 부채총계·자본총계는 주지 않습니다.

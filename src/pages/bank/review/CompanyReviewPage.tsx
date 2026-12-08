@@ -13,13 +13,12 @@ import {
   TTag,
   TTitle,
   TWindow,
-  type TTone,
 } from '../../../components/terminal';
 import { downloadCsv } from '../../../lib/csv';
 import { useAsync } from '../../../lib/useAsync';
 import { useFKeys } from '../../../lib/useFKeys';
-import { GRADE_TONE } from './review-format';
-import { GRADE_LABEL } from '../../../lib/status';
+import { gradeTone } from './review-format';
+import { GRADE_LABEL, gradeText } from '../../../lib/status';
 
 type FlagKey = 'overdue' | 'taxArrears' | 'bankruptcy';
 const FLAGS: [FlagKey, string][] = [
@@ -151,7 +150,7 @@ export function CompanyReviewPage() {
                   <td className="c">{i + 1}</td>
                   <td>{c.name}</td>
                   <td className="c">
-                    <TTag tone={GRADE_TONE[c.grade] as TTone}>{GRADE_LABEL[c.grade]}</TTag>
+                    <TTag tone={gradeTone(c.grade)}>{gradeText(c.grade)}</TTag>
                   </td>
                   <td className="r">{c.years}년</td>
                   <td className="r">{Math.round(c.revenue / 1e8).toLocaleString()}</td>
@@ -218,7 +217,7 @@ export function CompanyReviewPage() {
                     ],
                     ...list.map((c) => [
                       c.name,
-                      GRADE_LABEL[c.grade],
+                      gradeText(c.grade),
                       c.years,
                       Math.round(c.revenue / 1e8),
                       `${c.debtRatio}%`,
@@ -349,7 +348,7 @@ function EditWindow({
                 label: '등급 · 부실확률',
                 value: (
                   <>
-                    <TTag tone={GRADE_TONE[c.grade] as TTone}>{GRADE_LABEL[c.grade]}</TTag> {c.pd}%
+                    <TTag tone={gradeTone(c.grade)}>{gradeText(c.grade)}</TTag> {c.pd}%
                   </>
                 ),
               },

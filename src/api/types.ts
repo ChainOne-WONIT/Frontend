@@ -496,16 +496,17 @@ export interface ReviewDetail extends ReviewApplication {
   checks: { label: string; ok: boolean }[];
   /** ② 등급 (모델) */
   grade: {
-    label: GradeStatus;
+    /** 평가 전이면 null (미평가) */
+    label: GradeStatus | null;
     /** 판정에 크게 영향을 준 항목. delta > 0 이면 위험을 높임 */
     factors: { text: string; delta: number }[];
     /** 등급 기준 점수: 주의 기준(stableBelow) 미만 안정 / 위험 기준(excludeFrom) 이상 위험 */
     stableBelow: number;
     excludeFrom: number;
-    /** 신용위험 점수 0~100 (높을수록 위험). 0~39 안정 · 40~69 주의 · 70~100 위험 */
-    score: number;
-    /** 점수 구간에 따른 신용위험 평가 등급 (기업 화면과 같은 기준) */
-    riskLabel: GradeStatus;
+    /** 신용위험 점수 0~100 (높을수록 위험). 0~39 안정 · 40~69 주의 · 70~100 위험. 평가 전이면 null */
+    score: number | null;
+    /** 점수 구간에 따른 신용위험 평가 등급 (기업 화면과 같은 기준). 평가 전이면 null */
+    riskLabel: GradeStatus | null;
   };
   /** 끝난 발주 내역 (지급 완료·반려·취소). 진행 중인 발주는 체인 조회(GET /api/chains)로 봅니다. */
   pastOrders: PastOrder[];
@@ -544,7 +545,8 @@ export interface KoditResultRequest {
 export interface CompanyReviewInfo {
   id: string;
   name: string;
-  grade: GradeStatus;
+  /** AI 위험평가 전이면 null (미평가) */
+  grade: GradeStatus | null;
   /** 업력 (년) */
   years: number;
   /** 매출 (원) */
@@ -807,7 +809,8 @@ export interface LoanDetail extends LoanRow {
   orderStatus: OrderStatus;
   chainPath: string[];
   limit: { amount: number; used: number };
-  grade: GradeStatus;
+  /** AI 위험평가 전이면 null (미평가) */
+  grade: GradeStatus | null;
   alertStage: AlertStage;
   /** 대금 수령 계좌 (실행·회수 계좌) */
   account: string;
@@ -849,7 +852,8 @@ export interface RiskAlert {
     /** 의존도 (%) */
     dependency: number;
     exposure: number;
-    grade: GradeStatus;
+    /** AI 위험평가 전이면 null (미평가) */
+    grade: GradeStatus | null;
     /** 위험도 0~100 */
     risk: number;
   }[];
