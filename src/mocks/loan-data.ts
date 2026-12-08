@@ -17,7 +17,13 @@ export const paymentDelays: {
 }[] = [];
 
 /** 신호의 기본 내용. 점수는 운영 설정의 경보 가중치로 매번 계산합니다. */
-export type BaseSignal = { kind: RiskSignalKind; label: string; detail: string; eventId?: string };
+/** 목업에는 가중치로 계산되는 신호만 두고, AI 위험 평가 점수(aiScore)는 넣지 않습니다. */
+export type BaseSignal = {
+  kind: Exclude<RiskSignalKind, 'aiScore'>;
+  label: string;
+  detail: string;
+  eventId?: string;
+};
 
 export const alertBase: (Omit<RiskAlert, 'signals' | 'score' | 'stage' | 'immediate'> & {
   signals: BaseSignal[];
