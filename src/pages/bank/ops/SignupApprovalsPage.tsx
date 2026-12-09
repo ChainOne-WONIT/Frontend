@@ -28,6 +28,7 @@ export function SignupApprovalsPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [viewing, setViewing] = useState<SignupApplication | null>(null);
   const [rejecting, setRejecting] = useState<SignupApplication | null>(null);
+  const [approving, setApproving] = useState<SignupApplication | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -46,6 +47,7 @@ export function SignupApprovalsPage() {
       setMsg({ ok: false, text: (e as Error).message });
     } finally {
       setBusy(false);
+      setApproving(null);
     }
   };
 
@@ -134,7 +136,7 @@ export function SignupApprovalsPage() {
                       type="button"
                       className="tb tb--sm tb--primary"
                       disabled={busy}
-                      onClick={() => approve(s)}
+                      onClick={() => setApproving(s)}
                     >
                       승인
                     </button>{' '}
@@ -203,7 +205,7 @@ export function SignupApprovalsPage() {
                 fkey: 'F7',
                 kind: 'primary',
                 disabled: !sel || busy,
-                onClick: () => approve(sel),
+                onClick: () => sel && setApproving(sel),
               },
             ]}
           />
@@ -211,6 +213,37 @@ export function SignupApprovalsPage() {
       )}
 
       {viewing && <SignupReasonWindow app={viewing} onClose={() => setViewing(null)} />}
+      {approving && (
+        <TWindow
+          title="[O0210] 가입 승인 확인"
+          onClose={() => setApproving(null)}
+          actions={
+            <>
+              <button type="button" className="tb" onClick={() => setApproving(null)}>
+                취소[Esc]
+              </button>
+              <button
+                type="button"
+                className="tb tb--primary"
+                disabled={busy}
+                autoFocus
+                onClick={() => approve(approving)}
+              >
+                승인
+              </button>
+            </>
+          }
+        >
+          <TKV
+            labelWidth={90}
+            rows={[
+              [{ label: '대상', value: `${approving.companyName} · ${approving.loginId}` }],
+              [{ label: '사업자번호', value: approving.bizNo }],
+            ]}
+          />
+          <p className="tt-note">승인 하시겠습니까?</p>
+        </TWindow>
+      )}
       {rejecting && (
         <RejectWindow
           app={rejecting}
