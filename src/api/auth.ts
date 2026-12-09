@@ -1,4 +1,4 @@
-import { decodeJwt, mockOnly, request, USE_MOCK } from './client';
+import { decodeJwt, mockOnly, request, tokenStore, USE_MOCK } from './client';
 import type { BankLoginResponse, BankNetworkStatus, BankRole, LoginResponse } from './types';
 import * as mock from '../mocks/db';
 import { MOCK_BANK_ACCOUNTS, mockLoginBank } from '../mocks/bank';
@@ -32,14 +32,19 @@ export async function loginCorp(loginId: string, password: string): Promise<Logi
     password,
   });
   const claims = decodeJwt(accessToken);
-  // 토큰에는 기업 ID만 들어 있습니다. 기업명 등은 '내 정보' API가 생기면 채웁니다.
+  // 토큰에는 기업 ID만 들어 있어, 기업명은 '내 정보' API에서 가져옵니다.
+  // (request가 토큰을 tokenStore에서 읽으므로 먼저 넣어 둡니다. 로그인 완료 시 signIn이 다시 넣습니다.)
+  tokenStore.set(accessToken);
+  const companyName = await request<{ company: { name: string } }>('GET', '/api/v1/companies/me')
+    .then((me) => me.company.name?.trim() || loginId)
+    .catch(() => loginId);
   return {
     accessToken,
     user: {
       type: 'corp',
       loginId,
       companyId: subjectId(claims),
-      companyName: loginId,
+      companyName,
       companyRole: '협력사',
       userName: loginId,
     },
