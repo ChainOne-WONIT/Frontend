@@ -38,10 +38,14 @@ export function AlertsPage({ view }: { view: AlertsView }) {
   const query = queries[view];
   const setQuery = (v: string) => setQueries((s) => ({ ...s, [view]: v }));
 
-  // 거래처 이름이나 근거로 찾습니다. 띄어쓰기와 대소문자는 무시합니다.
+  // 현재 경보는 거래처 이름으로, 해제된 경보는 이름이나 근거로 찾습니다. 띄어쓰기와 대소문자는 무시합니다.
+  // (현재 경보 화면에는 근거를 보여 주지 않으므로 근거로는 찾지 않습니다.)
   const q = query.trim().replace(/\s/g, '').toLowerCase();
   const hit = (a: { companyName: string; reasons: string[] }) =>
-    !q || [a.companyName, ...a.reasons].some((t) => t.replace(/\s/g, '').toLowerCase().includes(q));
+    !q ||
+    [a.companyName, ...(view === 'resolved' ? a.reasons : [])].some((t) =>
+      t.replace(/\s/g, '').toLowerCase().includes(q),
+    );
   const current = data?.current.filter(hit) ?? [];
   const resolved = data?.resolved.filter(hit) ?? [];
 
@@ -51,7 +55,7 @@ export function AlertsPage({ view }: { view: AlertsView }) {
       <span className="sr-only">경보 검색</span>
       <input
         className="input"
-        placeholder="거래처 이름이나 근거로 검색"
+        placeholder={view === 'resolved' ? '거래처 이름이나 근거로 검색' : '거래처 이름으로 검색'}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -94,10 +98,6 @@ export function AlertsPage({ view }: { view: AlertsView }) {
                         <div className="list__title">
                           {a.companyName} <Pill tone={TONE[a.stage]}>{a.stage}</Pill>
                         </div>
-                        <p style={{ margin: '6px 0 2px', fontSize: 14 }}>
-                          근거: {a.reasons.join(' · ')}
-                        </p>
-                        <div className="list__sub">나에게 미치는 영향: {a.impact}</div>
                       </div>
                     </li>
                   ))}
