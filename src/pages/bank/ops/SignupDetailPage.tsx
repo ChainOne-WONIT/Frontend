@@ -103,7 +103,7 @@ function DetailView({ id, reason }: { id: string; reason: SignupViewReason }) {
               [
                 { label: '신청번호', value: d.id, strong: true },
                 { label: '신청 일시', value: d.appliedTime },
-                { label: '가입 구분', value: '협력사 직접 가입' },
+                { label: '아이디', value: d.loginId },
               ],
             ]}
           />
@@ -126,15 +126,6 @@ function DetailView({ id, reason }: { id: string; reason: SignupViewReason }) {
                   ],
                 ]}
               />
-            </div>
-            <div>
-              <TSection title="계정 정보" />
-              <TKV labelWidth={110} rows={[[{ label: '아이디', value: d.loginId }]]} />
-            </div>
-          </div>
-
-          <div className="tt-halves">
-            <div>
               <TSection title="약관 동의" right={`${d.appliedAt} 동의`} />
               <table className="tt-table">
                 <thead>
